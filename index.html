@@ -270,6 +270,65 @@ const INC=[
  ['Tira manchas e sujeira profunda','<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E6EAF0"/><path d="M20 9c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z" fill="#5C7189"/><path d="M16.5 24.5a3.5 3.5 0 0 0 3.5 3.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'],
  ['Elimina odores, suor e pelos','<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E6EAF0"/><path d="M13 27c0-4 4-4 4-8s-4-4-4-8M20 27c0-4 4-4 4-8s-4-4-4-8M27 27c0-4 4-4 4-8s-4-4-4-8" stroke="#16233A" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>'],
  ['Produtos que não agridem o tecido','<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E6EAF0"/><path d="M12 28c0-10 6-16 17-17-1 11-7 17-17 17z" fill="#5C7189"/><path d="M12 28l9-9" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>']];
+/* ---------- PDF do orçamento (arquivo de verdade, baixa direto) ---------- */
+function loadJsPDF(){if(window.jspdf)return Promise.resolve(window.jspdf);return new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf);s.onerror=er;document.head.appendChild(s)})}
+function imgData(src,w,h,bg){return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);const k=Math.min(w/im.width,h/im.height);x.drawImage(im,(w-im.width*k)/2,(h-im.height*k)/2,im.width*k,im.height*k);ok(c.toDataURL('image/jpeg',.9))};im.onerror=()=>ok(null);im.src=src})}
+const pr=v=>'R$ '+(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+async function makePdf(b){
+ const {jsPDF}=await loadJsPDF(),d=new jsPDF({unit:'mm',format:'a4'}),W=210,M=16,NAV=[22,35,58],SIL=[185,195,207],MU=[92,113,137],TX=[22,35,58];
+ const logo=await imgData(C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo.png',300,280,'#16233A');
+ const num=b.num?'Nº '+String(b.num).padStart(4,'0'):'',dt=b.created>1e9?new Date(b.created).toLocaleDateString('pt-BR'):fd(today());
+ // topo marinho
+ d.setFillColor(...NAV);d.rect(0,0,W,46,'F');if(logo)d.addImage(logo,'JPEG',M,8,31,29);
+ d.setTextColor(255,255,255);d.setFont('times','bolditalic');d.setFontSize(22);d.text('Orçamento de higienização',W-M,20,{align:'right'});
+ d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(...SIL);d.text([num,dt].filter(Boolean).join('  ·  '),W-M,28,{align:'right'});
+ d.text('LG PREMIUM HYGIENE  ·  SANTA INÊS  ·  SANTA LUZIA',W-M,35,{align:'right'});
+ let y=58;
+ // cliente
+ const lab=(t,x,yy)=>{d.setFont('helvetica','bold');d.setFontSize(7.5);d.setTextColor(...MU);d.text(t.toUpperCase(),x,yy)};
+ lab('Cliente',M,y);lab('Endereço',80,y);lab('Situação',150,y);y+=5.5;
+ d.setFont('helvetica','bold');d.setFontSize(11);d.setTextColor(...TX);d.text(d.splitTextToSize(b.name,60),M,y);
+ d.setFont('helvetica','normal');d.setFontSize(9.5);d.text(d.splitTextToSize([b.end,b.city?b.city+' - MA':''].filter(Boolean).join(', ')||'-',64),80,y);
+ const st=b.status||'pendente',stt=st=='aprovado'?'Aprovado'+(b.date?' · '+fd(b.date):''):st=='realizado'?'Realizado · '+fd(b.doneAt||b.date):st=='perdido'?'Encerrado':'Aguardando aprovação';
+ d.text(d.splitTextToSize(stt,44),150,y);y+=16;
+ // itens
+ d.setDrawColor(220,224,229);d.setLineWidth(.3);lab('O que vai ser higienizado',M,y);y+=4;
+ for(const i of b.items||[]){if(y>250){d.addPage();y=20}
+  d.setFillColor(242,242,240);d.roundedRect(M,y,W-2*M,19,3,3,'F');
+  const a=artKey(i.name),im=a.k?await imgData('img/'+a.k+'.webp',360,210,'#F2F2F0'):null;if(im)d.addImage(im,'JPEG',M+2,y+1.5,27,16);
+  d.setFont('helvetica','bold');d.setFontSize(11);d.setTextColor(...TX);d.text(i.name,M+34,y+7.5);
+  d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(...MU);
+  let tx=`${i.qty} x `;d.text(tx,M+34,y+13.5);let x=M+34+d.getTextWidth(tx);
+  if(i.full>i.price){const f=pr(i.full);d.text(f,x,y+13.5);const fw=d.getTextWidth(f);d.setDrawColor(...MU);d.line(x,y+12.4,x+fw,y+12.4);x+=fw+2;d.text('por',x,y+13.5);x+=d.getTextWidth('por ')}
+  d.text(pr(i.price)+(a.d?'   ·   '+a.d:''),x,y+13.5);
+  d.setFont('helvetica','bold');d.setFontSize(11.5);d.setTextColor(...TX);d.text(pr(i.price*i.qty),W-M-4,y+11,{align:'right'});y+=21}
+ // desconto e total
+ const eco=saved(b);
+ if(b.pct>0){d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(...TX);d.text(`Desconto de ${b.pct}%${b.why?' ('+b.why+')':''}`,M+2,y+4);d.text('- '+pr(b.sub-b.total),W-M-4,y+4,{align:'right'});y+=9}
+ if(y>245){d.addPage();y=20}
+ d.setFillColor(...NAV);d.roundedRect(M,y,W-2*M,24,4,4,'F');d.setTextColor(...SIL);d.setFont('helvetica','bold');d.setFontSize(8);d.text('TOTAL',M+7,y+8);
+ d.setTextColor(255,255,255);d.setFont('times','bold');d.setFontSize(24);d.text(pr(b.total),M+7,y+18.5);
+ if(eco>.009){d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(...SIL);d.text('Você economiza',W-M-7,y+10,{align:'right'});d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(255,255,255);d.text(pr(eco),W-M-7,y+17,{align:'right'})}
+ y+=32;
+ // incluso
+ if(y>250){d.addPage();y=20}
+ lab('O que está incluso',M,y);y+=6;d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(...TX);
+ INC.forEach((x,k)=>{const cx=M+(k%2)*89,cy=y+Math.floor(k/2)*7;d.setFillColor(...MU);d.circle(cx+1.2,cy-1.1,1,'F');d.text(x[0],cx+4.5,cy)});y+=18;
+ if(b.o){d.setFont('helvetica','normal');d.setFontSize(9.5);const ln=d.splitTextToSize(b.o,W-2*M);if(y+6+ln.length*4.6>276){d.addPage();y=20}lab('Observações',M,y);y+=5.5;d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(...TX);d.text(ln,M,y);y+=ln.length*4.6+5}
+ // rodapé
+ const link=location.origin+location.pathname+'?o='+b.id,ph=d.internal.getNumberOfPages();
+ for(let pg=1;pg<=ph;pg++){d.setPage(pg);d.setDrawColor(220,224,229);d.line(M,280,W-M,280);d.setFont('helvetica','normal');d.setFontSize(8.5);d.setTextColor(...MU);
+  d.text('LG Premium Hygiene  ·  Higienização especializada & bem-estar  ·  WhatsApp (98) 98475-6931',M,285.5);
+  if(st=='pendente'){d.setTextColor(...NAV);d.setFont('helvetica','bold');d.textWithLink('Aprovar e escolher o dia online',M,290.5,{url:link})}else{d.text('Santa Inês, Santa Luzia e região',M,290.5)}
+  if(ph>1){d.setFont('helvetica','normal');d.setTextColor(...MU);d.text(pg+'/'+ph,W-M,290.5,{align:'right'})}}
+ const fn='Orcamento-LG'+(b.num?'-'+String(b.num).padStart(4,'0'):'')+'-'+norm(b.name.split(' ')[0]).replace(/[^a-z0-9]/g,'')+'.pdf';
+ return {d,fn}}
+async function downloadPdf(b,btn){const old=btn&&btn.innerHTML;if(btn){btn.disabled=true;btn.innerHTML='Gerando PDF…'}
+ try{const {d,fn}=await makePdf(b);const blob=d.output('blob'),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast('PDF baixado: '+fn)}
+ catch(e){toast('Não consegui gerar o PDF. Tente de novo.')}
+ finally{if(btn){btn.disabled=false;btn.innerHTML=old}}}
+function pdfCli(){if(CB)downloadPdf(CB,$('#pdfb'))}
+function pdfDono(id,el){const b=B.find(x=>x.id==id);if(b)downloadPdf(b,el)}
 async function client(){
  document.body.classList.add('cli');$('#nav').style.display='none';
  let s;try{s=await getDoc(doc(db,'orcamentos',Q))}catch(e){}
@@ -309,7 +368,7 @@ async function client(){
  else if(st=='realizado')main=`<a class="btn wa full" href="https://wa.me/${LGWA}?text=${encodeURIComponent('Olá! Quero agendar uma nova higienização.')}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} Agendar de novo</a>`;
  else main=`<a class="btn wa full" href="https://wa.me/${LGWA}?text=${encodeURIComponent(comb)}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} ${st=='aprovado'?'Falar sobre o serviço':'Combinar o dia no WhatsApp'}</a>`;
  let bar=document.querySelector('.bar');if(!bar){bar=document.createElement('div');bar.className='bar';document.body.appendChild(bar)}
- bar.innerHTML=`<div class="in">${main}<button class="btn ghost" onclick="print()">${ICO.pdf} Baixar PDF</button><a class="btn ghost" style="text-decoration:none" href="https://wa.me/${LGWA}?text=${encodeURIComponent(duv)}" target="_blank" rel="noopener">${ICO.wa} Tirar dúvida</a></div>`;
+ bar.innerHTML=`<div class="in">${main}<button class="btn ghost" id="pdfb" onclick="pdfCli()">${ICO.pdf} Baixar PDF</button><a class="btn ghost" style="text-decoration:none" href="https://wa.me/${LGWA}?text=${encodeURIComponent(duv)}" target="_blank" rel="noopener">${ICO.wa} Tirar dúvida</a></div>`;
  document.title='Orçamento '+b.name.split(' ')[0]+' · LG Premium Hygiene';
 }
 function pickDay(d){pick=d;document.querySelectorAll('.cd[data-d]').forEach(e=>e.classList.toggle('on',e.dataset.d==d));const a=$('#ap');if(a){a.disabled=false;a.innerHTML=ICO.ok+(RS?' Remarcar para ':' Aprovar para ')+fd(d).slice(0,5)}}
@@ -428,6 +487,7 @@ function card(b){
   if(s=='pendente'||s=='aprovado')btn.push(`<button class="sm" onclick="edit('${id}')">Editar</button>`,`<button class="sm" onclick="resend('${id}')">Reenviar</button>`,`<button class="sm" onclick="setSt('${id}','perdido')">Perdido</button>`);
   if(s=='perdido')btn.push(`<button class="sm" onclick="setSt('${id}','pendente')">Reabrir</button>`);
   if(s=='realizado')btn.push(`<button class="sm" onclick="resend('${id}')">Reenviar link</button>`);
+  btn.push(`<button class="sm" onclick="pdfDono('${id}',this)">PDF</button>`);
   btn.push(`<button class="sm del" onclick="del('${id}')">${delId==b.id?'Toque de novo para excluir':'Excluir'}</button>`);
   a=`<div class="acts">${btn.join('')}</div>`;
  }
@@ -485,7 +545,7 @@ function rmP(i){C.prices.splice(i,1);saveC();render()}
 function clearPromo(){C.prices.forEach(p=>p.promo='');saveC();render();toast('Promoções encerradas.')}
 function setLogo(f){if(f)shrink(f,300,.85,u=>{C.logo=u;saveC();head();toast('Logo atualizada.')})}
 function setPass(){const v=$('#np').value.trim();if(v.length<4)return toast('Use pelo menos 4 caracteres.');C.pass=v;saveC();$('#np').value='';toast('Senha trocada.')}
-Object.assign(window,{cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity});
+Object.assign(window,{pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity});
 Object.defineProperty(window,'act',{get:()=>act,set:v=>{act=v}});
 (async()=>{setTheme(getTheme());await loadC();head();if(Q)return client();let ok=false;try{ok=sessionStorage.getItem('lgok')=='1'}catch(e){}ok?start():gate()})();
 </script>
