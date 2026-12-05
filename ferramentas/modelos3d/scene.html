@@ -83,11 +83,43 @@ function cama(W=1.38,L=1.88){const g=new THREE.Group(),F=fab(C.frame),Hd=fab(C.b
  const m=new THREE.Mesh(new RoundedBoxGeometry(W,.24,L,6,.07),[side,side,top,side,side,side]);m.position.set(0,.47,.02);m.castShadow=m.receiveShadow=true;g.add(m);
  const np=W<1?1:2,pw=Math.min(.6,(W-.16)/np-.04);for(let i=0;i<np;i++){const x=np==1?0:(i?1:-1)*(pw/2+.03);g.add(rb(pw,.14,.34,.07,fab('#FBF9F5'),x,.66,-L/2+.24,-.3))}
  g.add(rb(W+.04,.06,.7,.03,fab('#5C7189'),0,.61,L/2-.36));[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>g.add(leg(a*(W/2-.02),b*(L/2-.02),.06)));return g}
+function pipeRing(A,B,rr,mat,y){const sh=new THREE.Shape();sh.moveTo(-A/2+rr,-B/2);sh.lineTo(A/2-rr,-B/2);sh.quadraticCurveTo(A/2,-B/2,A/2,-B/2+rr);sh.lineTo(A/2,B/2-rr);sh.quadraticCurveTo(A/2,B/2,A/2-rr,B/2);sh.lineTo(-A/2+rr,B/2);sh.quadraticCurveTo(-A/2,B/2,-A/2,B/2-rr);sh.lineTo(-A/2,-B/2+rr);sh.quadraticCurveTo(-A/2,-B/2,-A/2+rr,-B/2);
+ const h=new THREE.Path();const a=A-.03,b=B-.03;h.moveTo(-a/2,-b/2);h.lineTo(a/2,-b/2);h.lineTo(a/2,b/2);h.lineTo(-a/2,b/2);h.lineTo(-a/2,-b/2);sh.holes.push(h);
+ const g=new THREE.ExtrudeGeometry(sh,{depth:.006,bevelEnabled:true,bevelThickness:.005,bevelSize:.005,bevelSegments:4,curveSegments:16});g.translate(0,0,-.003);const m=new THREE.Mesh(g,mat);m.rotation.x=-Math.PI/2;m.position.y=y;m.castShadow=true;return m}
+function segD(x,z,a,b,c,d){const vx=c-a,vz=d-b,t=Math.max(0,Math.min(1,((x-a)*vx+(z-b)*vz)/(vx*vx+vz*vz)));return Math.hypot(x-a-t*vx,z-b-t*vz)}
+function puff(round=false){const g=new THREE.Group(),col='#C8B39E',F=fab(col),P=fab(new THREE.Color(col).multiplyScalar(.82).getStyle()),W2=new THREE.MeshPhysicalMaterial({color:'#6b3a24',roughness:.38,clearcoat:.6,clearcoatRoughness:.25});
+ const L=.08,Hb=.4,S=.42,top=L+Hb;
+ const legs=(k)=>[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.026,.017,L,28),W2);m.position.set(a*k,L/2,b*k);m.castShadow=true;g.add(m)});
+ if(!round){const geo=new THREE.BoxGeometry(S,Hb,S,90,60,90),p=geo.attributes.position,RR=.03,hx=S/2-RR,hy=Hb/2-RR,v=new THREE.Vector3(),c=new THREE.Vector3();
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);c.set(Math.max(-hx,Math.min(hx,v.x)),Math.max(-hy,Math.min(hy,v.y)),Math.max(-hx,Math.min(hx,v.z)));const d=v.clone().sub(c);if(d.lengthSq()>0){d.setLength(RR);v.copy(c).add(d)}p.setXYZ(i,v.x,v.y,v.z)}
+  geo.attributes.uv.array.forEach((_,i,arr)=>arr[i]*=2);
+  const q=.095,B=[[-q,-q],[q,-q],[-q,q],[q,q]];
+  const CR=[[-q,-q,q,-q],[-q,q,q,q],[-q,-q,-q,q],[q,-q,q,q],[-q,-q,-S/2,-S/2],[q,-q,S/2,-S/2],[-q,q,-S/2,S/2],[q,q,S/2,S/2],[-q,-q,-q,-S/2],[q,-q,q,-S/2],[-q,q,-q,S/2],[q,q,q,S/2],[-q,-q,-S/2,-q],[-q,q,-S/2,q],[q,-q,S/2,-q],[q,q,S/2,q]];
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const t=Math.min(1,Math.max(0,(y-(Hb/2-.06))/.06));if(t<=0)continue;
+   const nx=x/(S/2),nz=z/(S/2);let dy=.024*Math.max(0,1-nx**6)*Math.max(0,1-nz**6);
+   for(const [bx,bz] of B)dy-=.03*Math.exp(-((x-bx)**2+(z-bz)**2)/.0009);
+   let cr=1;for(const c of CR)cr=Math.min(cr,segD(x,z,...c));dy-=.006*Math.exp(-(cr*cr)/.00012)*Math.max(0,1-Math.max(Math.abs(nx),Math.abs(nz))**8);
+   p.setY(i,y+dy*t)}
+  geo.computeVertexNormals();const m=new THREE.Mesh(geo,F);m.position.y=L+Hb/2;m.castShadow=m.receiveShadow=true;g.add(m);
+  for(const [bx,bz] of B){const b=new THREE.Mesh(new THREE.SphereGeometry(.009,20,12),P);b.scale.y=.6;b.position.set(bx,top+.024*(1-(bx/(S/2))**6)**2-.03+.004,bz);g.add(b)}
+  const pr=new THREE.Mesh(new THREE.TorusGeometry(1,1,1,4),P);
+  const sh=new THREE.Shape(),A=S+.004,rr=.03;sh.moveTo(-A/2+rr,-A/2);sh.lineTo(A/2-rr,-A/2);sh.quadraticCurveTo(A/2,-A/2,A/2,-A/2+rr);sh.lineTo(A/2,A/2-rr);sh.quadraticCurveTo(A/2,A/2,A/2-rr,A/2);sh.lineTo(-A/2+rr,A/2);sh.quadraticCurveTo(-A/2,A/2,-A/2,A/2-rr);sh.lineTo(-A/2,-A/2+rr);sh.quadraticCurveTo(-A/2,-A/2,-A/2+rr,-A/2);
+  const pts=sh.getSpacedPoints(240).map(v=>new THREE.Vector3(v.x,0,v.y)),cv=new THREE.CatmullRomCurve3(pts,true);const tube=new THREE.Mesh(new THREE.TubeGeometry(cv,480,.0045,10,true),P);tube.position.y=top-.016;g.add(tube);
+  legs(S/2-.05)}
+ else{const r=.22,pts=[new THREE.Vector2(0,0),new THREE.Vector2(r-.02,0),new THREE.Vector2(r,.02),new THREE.Vector2(r,Hb-.03)];
+  for(let i=0;i<=8;i++){const a=i/8*Math.PI/2;pts.push(new THREE.Vector2(r-.03+.03*Math.cos(a),Hb-.03+.03*Math.sin(a)))}
+  for(let i=1;i<=30;i++){const x=(r-.03)*(1-i/30);pts.push(new THREE.Vector2(x,Hb+.02*(1-(x/r)**4)-.026*Math.exp(-(x*x)/.0012)))}
+  const geo=new THREE.LatheGeometry(pts,96),m=new THREE.Mesh(geo,F);m.position.y=L;m.castShadow=m.receiveShadow=true;g.add(m);
+  const b=new THREE.Mesh(new THREE.SphereGeometry(.01,20,12),P);b.scale.y=.6;b.position.y=top-.012+.002;g.add(b);
+  
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,k=new THREE.Mesh(new THREE.CylinderGeometry(.024,.016,L,24),W2);k.position.set(Math.cos(a)*(r-.06),L/2,Math.sin(a)*(r-.06));k.castShadow=true;g.add(k)}}
+ return g}
+const ELEV={puff:.5,'puff-redondo':.5};
 const SZ={solteiro:[.88,1.88],casal:[1.38,1.88],queen:[1.58,1.98],king:[1.93,2.03]};
-const MODELS={poltrona,cadeira,almofada,tapete};
+const MODELS={poltrona,cadeira,almofada,tapete,puff:()=>puff(),'puff-redondo':()=>puff(true)};
 for(let n=2;n<=6;n++){MODELS['sofa'+n]=()=>sofa(n);MODELS['retratil'+n]=()=>sofa(n,{deep:.45});if(n>=3)MODELS['canto'+n]=()=>sofa(n-1,{chaise:true})}
 for(const k in SZ){MODELS['colchao-'+k]=()=>colchao(...SZ[k]);MODELS['cama-'+k]=()=>cama(...SZ[k])}
-window.render=(name,ref,yaw=-0.55,elev=.42)=>{
+window.render=(name,ref,yaw=-0.55,elev)=>{elev=elev??ELEV[name]??.42;
  const sc=new THREE.Scene();sc.environment=ENV;sc.add(new THREE.HemisphereLight('#ffffff','#b8b0a6',.7));
  const k=new THREE.DirectionalLight('#fff4e6',2.2);k.position.set(-2.5,5,3.5);k.castShadow=true;k.shadow.mapSize.set(4096,4096);k.shadow.radius=10;k.shadow.bias=-.0004;const S=k.shadow.camera;S.left=S.bottom=-4;S.right=S.top=4;sc.add(k);
  const f=new THREE.DirectionalLight('#dfe7f2',.7);f.position.set(3,2,2);sc.add(f);

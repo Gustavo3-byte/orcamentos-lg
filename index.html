@@ -238,6 +238,7 @@ function artKey(name){const n=norm(name),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  if(n.includes('retr'))return {k:'retratil'+cl(seats(n,3),2,6)};
  if(n.includes('colch')){const z=camaSz(n);return {k:'colchao-'+CAMA[z][0],d:CAMA[z][1]}}
  if(n.includes('cama')||n.includes('cabeceira')||n.includes('box')){const z=camaSz(n);return {k:'cama-'+CAMA[z][0],d:CAMA[z][1]}}
+ if(/\bpuf|pufe|pouf/.test(n))return {k:n.includes('redond')?'puff-redondo':'puff'};
  if(n.includes('poltr'))return {k:'poltrona'};if(n.includes('cadeir'))return {k:'cadeira'};if(n.includes('almof'))return {k:'almofada'};if(n.includes('tapet'))return {k:'tapete'};
  if(n.includes('sof')||n.includes('estof')){const q=seats(n,3);return {k:q<=1?'poltrona':'sofa'+cl(q,2,6)}}
  return {}}
