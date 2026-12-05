@@ -126,6 +126,14 @@ body.cli .w{padding-bottom:150px}
 .bar svg{width:20px;height:20px}
 .dy small{display:block;font-size:.7rem;color:var(--mu)}.dy.on small{color:inherit}
 @media print{.bar,#toast,.days,.noprint{display:none!important}body.cli .w{padding-bottom:0}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}.total,.it .qt{-webkit-print-color-adjust:exact;print-color-adjust:exact}.c,.it{break-inside:avoid}}
+.calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.calh b{font:600 1.05rem var(--serif)}.calh .sm{width:40px;font-size:1.2rem;padding:6px 0}.calh .sm:disabled{opacity:.35}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.calg i{font-style:normal;font-size:.72rem;font-weight:700;color:var(--mu);padding:4px 0}
+.cd{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font:600 .92rem var(--sans);border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;padding:0;min-width:0}
+.cd.on{background:var(--ac);color:var(--acTx);border-color:var(--ac)}
+.cd.off{border-color:transparent;background:none;color:var(--mu);opacity:.45;cursor:default;font-weight:400}
+.cd.hol,.cd.blk{opacity:.75;text-decoration:line-through;color:var(--er)}
+.adr{margin:2px 0 4px;font-size:.84rem;color:var(--tx)}.adr a{color:var(--mu);font-weight:600;margin-left:4px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%}
 #toast.on{opacity:1}
 </style>
@@ -149,10 +157,10 @@ const dayDiff=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e
 const Q=new URLSearchParams(location.search).get('o');
 const DEF=[{id:1,name:'Sofá retrátil 2 lugares',price:250},{id:2,name:'Sofá retrátil 3 lugares',price:''},{id:3,name:'Sofá de canto',price:''},{id:4,name:'Colchão solteiro',price:''},{id:5,name:'Colchão casal',price:''},{id:6,name:'Poltrona',price:''}];
 const ST={pendente:'Aguardando',aprovado:'Aprovado',realizado:'Realizado',perdido:'Perdido'};
-const fresh=()=>({q:{},extra:[],photos:[],n:'',t:'',e:'',o:'',disc:false,pct:'',why:'',edit:null});
-let C={prices:DEF,slots:[],pass:'12345',logo:''},B=[],tab='novo',D=fresh(),delId=null,pick='',flt='todos',act=null;
+const fresh=()=>({q:{},extra:[],photos:[],n:'',t:'',cid:'',e:'',o:'',disc:false,pct:'',why:'',edit:null});
+let C={prices:DEF,slots:[],blocked:[],cities:['Santa Inês','Santa Luzia'],pass:'12345',logo:''},B=[],tab='novo',D=fresh(),delId=null,pick='',flt='todos',fcid='todas',act=null,calM=0;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3000)}
-async function loadC(){try{const s=await getDoc(doc(db,'config','main'));if(s.exists())Object.assign(C,s.data())}catch(e){toast('Sem conexão com o banco de dados.')}if(!Array.isArray(C.slots))C.slots=[]}
+async function loadC(){try{const s=await getDoc(doc(db,'config','main'));if(s.exists())Object.assign(C,s.data())}catch(e){toast('Sem conexão com o banco de dados.')}if(!Array.isArray(C.slots))C.slots=[];if(!Array.isArray(C.blocked))C.blocked=[];if(!Array.isArray(C.cities)||!C.cities.length)C.cities=['Santa Inês','Santa Luzia']}
 async function saveC(){try{await setDoc(doc(db,'config','main'),C)}catch(e){toast('Não consegui salvar.')}}
 function head(sub){const l=C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo.png';$('#hd').innerHTML=`<div class="hd"><img src="${l}" alt="LG Premium Hygiene"><div><h1>${sub||'Orçamentos <i>LG</i>'}</h1><p>Higienização especializada</p></div></div>`}
 function shrink(f,max,q,cb){const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL('image/jpeg',q))};im.src=u}
@@ -160,6 +168,28 @@ const eff=p=>Number(p.promo)>0&&Number(p.promo)<Number(p.price)?Number(p.promo):
 const line=i=>`<div class="r"><div>${i.qty}x ${esc(i.name)}${i.full>i.price?`<small><s>${R(i.full)}</s> por ${R(i.price)} cada</small>`:''}</div><b>${R(i.price*i.qty)}</b></div>`;
 const discLine=b=>b.pct>0?`<div class="r"><div>Desconto de ${esc(b.pct)}%${b.why?`<small>${esc(b.why)}</small>`:''}</div><b>− ${R(b.sub-b.total)}</b></div>`:'';
 const saved=b=>(b.items||[]).reduce((a,i)=>a+(i.full>i.price?(i.full-i.price)*i.qty:0),0)+(b.sub-b.total);
+/* ---------- feriados e calendário ---------- */
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
+const HC={};
+function hol(y){if(HC[y])return HC[y];const H={},F={'01-01':'Confraternização Universal','04-21':'Tiradentes','05-01':'Dia do Trabalho','07-28':'Adesão do Maranhão','09-07':'Independência','10-12':'N. Sra. Aparecida','11-02':'Finados','11-15':'Proclamação da República','11-20':'Consciência Negra','12-25':'Natal'};
+ for(const k in F)H[y+'-'+k]=F[k];const e=easter(y),mv=[[-48,'Carnaval'],[-47,'Carnaval'],[-2,'Sexta-feira Santa'],[60,'Corpus Christi']];
+ mv.forEach(([n,t])=>{const d=new Date(e);d.setDate(d.getDate()+n);H[iso(d)]=t});return HC[y]=H}
+const holName=d=>hol(+d.slice(0,4))[d]||'';
+const tomorrow=()=>{const d=new Date(today()+'T12:00');d.setDate(d.getDate()+1);return iso(d)};
+function dayOk(d){const w=new Date(d+'T12:00').getDay();return d>=tomorrow()&&w>0&&w<6&&!holName(d)&&!(C.blocked||[]).includes(d)}
+function drawCal(){
+ const el=$('#cal');if(!el)return;const t=new Date(today()+'T12:00'),m=new Date(t.getFullYear(),t.getMonth()+calM,1),y=m.getFullYear(),mo=m.getMonth();
+ const nm=m.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),first=m.getDay(),days=new Date(y,mo+1,0).getDate();
+ let g='';for(let i=0;i<first;i++)g+='<span></span>';
+ const hs=[];
+ for(let d=1;d<=days;d++){const k=iso(new Date(y,mo,d)),w=(first+d-1)%7,h=holName(k),ok=dayOk(k),bl=(C.blocked||[]).includes(k);
+  if(h&&w>0&&w<6)hs.push(`${String(d).padStart(2,'0')}/${String(mo+1).padStart(2,'0')} ${h}`);
+  g+=ok?`<button class="cd${pick==k?' on':''}" data-d="${k}" onclick="pickDay('${k}')" aria-label="${fd(k)}">${d}</button>`:`<span class="cd off${w==0||w==6?' we':''}${h?' hol':''}${bl&&!h?' blk':''}" title="${h||(bl?'Sem atendimento':'')}">${d}</span>`}
+ el.innerHTML=`<div class="calh"><button class="sm" onclick="calGo(-1)" ${calM<=0?'disabled':''} aria-label="Mês anterior">‹</button><b>${nm.charAt(0).toUpperCase()+nm.slice(1)}</b><button class="sm" onclick="calGo(1)" ${calM>=2?'disabled':''} aria-label="Próximo mês">›</button></div>
+ <div class="calg"><i>D</i><i>S</i><i>T</i><i>Q</i><i>Q</i><i>S</i><i>S</i>${g}</div>
+ <p class="m" style="font-size:.78rem;margin-top:8px">Atendemos de segunda a sexta, exceto feriados.${hs.length?' Feriados no mês: '+hs.join(' · ')+'.':''}</p>`}
+function calGo(n){calM=Math.max(0,Math.min(2,calM+n));drawCal()}
 /* ---------- página do cliente ---------- */
 const LGWA='5598984756931';
 /* ilustrações dos itens (marinho + prata + bege, desenho próprio) */
@@ -191,7 +221,7 @@ async function client(){
  document.body.classList.add('cli');$('#nav').style.display='none';
  let s;try{s=await getDoc(doc(db,'orcamentos',Q))}catch(e){}
  if(!s||!s.exists())return $('#app').innerHTML=`<div class="hero"><div class="top"><img src="logo.png" alt=""><span>LG PREMIUM HYGIENE</span></div><h1>Orçamento não <i>encontrado</i></h1><p class="meta">Peça um novo link pelo WhatsApp.</p></div>`;
- const b=s.data(),sl=(C.slots||[]).filter(d=>d>=today()).sort(),st=b.status||'pendente',first=esc(b.name.split(' ')[0]);
+ const b=s.data(),st=b.status||'pendente',first=esc(b.name.split(' ')[0]);
  const eco=saved(b),nItems=(b.items||[]).reduce((a,i)=>a+i.qty,0);
  const num=b.num?'Nº '+String(b.num).padStart(4,'0')+' · ':'';
  const cdate=b.created>1e9?new Date(b.created).toLocaleDateString('pt-BR'):'';
@@ -200,7 +230,7 @@ async function client(){
  const hero=`<div class="hero">${spk}<div class="top"><img src="${logo}" alt="LG Premium Hygiene"><span>LG PREMIUM HYGIENE<br>SANTA INÊS · SANTA LUZIA</span></div><h1>${first}, aqui está o seu <i>orçamento</i></h1><p class="meta">${num}${cdate?`<b>${cdate}</b> · `:''}${nItems} ${nItems==1?'item':'itens'} para higienizar</p></div>`;
  const stx={pendente:['wait','Aguardando sua aprovação','Escolha o dia logo abaixo e aprove em 1 toque.'],aprovado:['ok','Orçamento aprovado'+(b.date?' · serviço em '+fd(b.date):''),'Está tudo certo! Qualquer dúvida, é só chamar no WhatsApp.'],realizado:['ok','Serviço realizado em '+fd(b.doneAt||b.date),'Obrigado pela confiança! A próxima higienização é recomendada em 6 meses.'],perdido:['wait','Orçamento encerrado','Quer um novo? É só chamar no WhatsApp.']}[st];
  const stCard=`<div class="st ${st=='aprovado'||st=='realizado'?'ok':''}"><div class="ic">${ICO[stx[0]]}</div><div><b>${stx[1]}</b><small>${stx[2]}</small></div></div>`;
- const info=`<div class="c info"><div><p class="lbl">Cliente</p><b>${esc(b.name)}</b>${b.end?`<span>${esc(b.end)}</span>`:''}</div><div><p class="lbl">Serviço</p><b>Higienização</b><span>Extração profunda</span></div></div>`;
+ const info=`<div class="c info"><div><p class="lbl">Cliente</p><b>${esc(b.name)}</b>${b.end?`<span>${esc(b.end)}</span>`:''}${b.city?`<span style="display:block">${esc(b.city)} · MA</span>`:''}</div><div><p class="lbl">Serviço</p><b>Higienização</b><span>Extração profunda</span></div></div>`;
  const its=`<div class="c"><p class="lbl">O que vai ser higienizado</p><div class="its">${(b.items||[]).map(i=>`<div class="it">${i.qty>1?`<span class="qt">${i.qty}x</span>`:''}${i.full>i.price?'<span class="pr">PROMO</span>':''}${artOf(i.name)}<b>${esc(i.name)}</b><small>${i.full>i.price?`<s>${R(i.full)}</s> `:''}${R(i.price)}${i.qty>1?' cada':''}</small></div>`).join('')}</div></div>`;
  const vals=`<div class="c vl"><p class="lbl">Valores</p>${b.items.map(line).join('')}${discLine(b)}</div>`;
  const total=`<div class="total"><div><small>Total</small><b>${R(b.total)}</b></div>${eco>0.009?`<div class="eco">Você economiza<br><b style="font:700 1rem var(--sans);margin:0">${R(eco)}</b></div>`:''}</div>`;
@@ -212,20 +242,19 @@ async function client(){
  const stp=[['Você aprova o orçamento','Escolhendo o melhor dia aqui mesmo.'],['Confirmamos pelo WhatsApp','Horário e endereço combinados.'],['Higienização no local','Extração profunda: você vê a água suja saindo.'],['Secagem e cuidado','Em poucas horas, pronto para usar.']];
  const steps=`<div class="c"><p class="lbl">Como funciona</p><ol class="steps">${stp.map((x,i)=>`<li class="${i<k?'dn':i==k&&st!='perdido'?'cur':''}"><span class="n">${i<k?ICO.ok:i+1}</span><div><b>${x[0]}</b><small>${x[1]}</small></div></li>`).join('')}</ol></div>`;
  let pickBox='';
- if(st=='pendente'&&sl.length)pickBox=`<div class="c noprint" id="pk"><h2>Escolha o <i>dia</i> do serviço</h2><div class="days">${sl.map(d=>{const w=new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');return `<button class="dy" data-d="${d}" onclick="pickDay('${d}')"><small>${w}</small>${fd(d).slice(0,5)}</button>`}).join('')}</div><p class="m" style="font-size:.85rem">Depois de escolher, toque em <b>Aprovar orçamento</b>.</p></div>`;
- else if(st=='pendente')pickBox=`<div class="c noprint"><p class="m">No momento não há datas abertas. Toque em <b>Combinar o dia</b> para falar com a gente.</p></div>`;
- $('#app').innerHTML=hero+stCard+info+its+vals+total+inc+ob+ph+steps+pickBox;
+ if(st=='pendente'){const f=(()=>{let d=tomorrow();for(let n=0;n<120&&!dayOk(d);n++){const x=new Date(d+'T12:00');x.setDate(x.getDate()+1);d=iso(x)}return d})();const t=new Date(today()+'T12:00'),fd0=new Date(f+'T12:00');calM=Math.max(0,Math.min(2,(fd0.getFullYear()-t.getFullYear())*12+fd0.getMonth()-t.getMonth()));pickBox=`<div class="c noprint" id="pk"><h2>Escolha o <i>dia</i> do serviço</h2><div id="cal"></div></div>`}
+ $('#app').innerHTML=hero+stCard+info+its+vals+total+inc+ob+ph+steps+pickBox;drawCal();
  const duv=`Olá! Sou ${b.name.split(' ')[0]} e tenho uma dúvida sobre o meu orçamento de higienização (${R(b.total)}).`;
  const comb=`Olá! Sou ${b.name.split(' ')[0]}. Quero combinar o dia da higienização do meu orçamento de ${R(b.total)}.`;
  let main;
- if(st=='pendente'&&sl.length)main=`<button class="btn wa full" id="ap" onclick="approve()">${ICO.ok} Aprovar orçamento</button>`;
+ if(st=='pendente')main=`<button class="btn wa full" id="ap" onclick="approve()">${ICO.ok} Aprovar orçamento</button>`;
  else if(st=='realizado')main=`<a class="btn wa full" href="https://wa.me/${LGWA}?text=${encodeURIComponent('Olá! Quero agendar uma nova higienização.')}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} Agendar de novo</a>`;
  else main=`<a class="btn wa full" href="https://wa.me/${LGWA}?text=${encodeURIComponent(comb)}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} ${st=='aprovado'?'Falar sobre o serviço':'Combinar o dia no WhatsApp'}</a>`;
  let bar=document.querySelector('.bar');if(!bar){bar=document.createElement('div');bar.className='bar';document.body.appendChild(bar)}
  bar.innerHTML=`<div class="in">${main}<button class="btn ghost" onclick="print()">${ICO.pdf} Baixar PDF</button><a class="btn ghost" style="text-decoration:none" href="https://wa.me/${LGWA}?text=${encodeURIComponent(duv)}" target="_blank" rel="noopener">${ICO.wa} Tirar dúvida</a></div>`;
  document.title='Orçamento '+b.name.split(' ')[0]+' · LG Premium Hygiene';
 }
-function pickDay(d){pick=d;document.querySelectorAll('.dy').forEach(e=>e.classList.toggle('on',e.dataset.d==d));const a=$('#ap');if(a){a.disabled=false;a.innerHTML=ICO.ok+' Aprovar para '+fd(d).slice(0,5)}}
+function pickDay(d){pick=d;document.querySelectorAll('.cd[data-d]').forEach(e=>e.classList.toggle('on',e.dataset.d==d));const a=$('#ap');if(a){a.disabled=false;a.innerHTML=ICO.ok+' Aprovar para '+fd(d).slice(0,5)}}
 async function approve(){if(!pick){const k=$('#pk');if(k)k.scrollIntoView({behavior:'smooth'});return toast('Escolha o dia primeiro.')}try{await updateDoc(doc(db,'orcamentos',Q),{status:'aprovado',date:pick,approvedAt:Date.now()});scrollTo(0,0);client();toast('Orçamento aprovado! Logo confirmamos pelo WhatsApp.')}catch(e){toast('Não consegui aprovar. Tente de novo.')}}
 /* ---------- painel do dono ---------- */
 function gate(){$('#nav').style.display='none';$('#app').innerHTML='<div class="c"><h2>Entrar no <i>painel</i></h2><input id="pw" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==\'Enter\')login()"><button class="btn" onclick="login()">Entrar</button></div>'}
@@ -250,7 +279,7 @@ function vNovo(){
  const ps=priced();
  const ed=D.edit?`<div class="edt"><span>Editando o orçamento de ${esc(D.n||'cliente')}</span><button class="sm" onclick="cancelEdit()">Cancelar</button></div>`:'';
  const ex=D.extra.map((i,k)=>`<div class="r"><div><b>${esc(i.name)}</b><small>${i.qty}x ${R(i.price)} · fora da tabela atual</small></div><button class="sm del" onclick="D.extra.splice(${k},1);render()">Remover</button></div>`).join('');
- return `${ed}<div class="c"><h2>Cliente</h2><input id="cn" placeholder="Nome do cliente" value="${esc(D.n)}" oninput="D.n=this.value"><input id="ct" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" value="${esc(D.t)}" oninput="D.t=this.value"><input id="ce" placeholder="Bairro / endereço (opcional)" value="${esc(D.e)}" oninput="D.e=this.value" style="margin:0"></div>
+ return `${ed}<div class="c"><h2>Cliente</h2><input id="cn" placeholder="Nome do cliente" value="${esc(D.n)}" oninput="D.n=this.value"><input id="ct" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" value="${esc(D.t)}" oninput="D.t=this.value"><input id="cc" list="cids" placeholder="Cidade" value="${esc(D.cid)}" oninput="D.cid=this.value" autocomplete="off"><datalist id="cids">${allCities().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="ce" placeholder="Endereço: rua, número e bairro" value="${esc(D.e)}" oninput="D.e=this.value" style="margin:0"></div>
  <div class="c"><h2>Serviços</h2>${ps.length?ps.map(p=>{const e=eff(p),pr=e<Number(p.price);return `<div class="r"><div><b>${esc(p.name)}</b><small>${pr?`<s>${R(p.price)}</s> `:''}${R(e)}${pr?' · promoção':''}</small></div><div class="s"><button onclick="q(${p.id},-1)" aria-label="Menos">−</button><span id="q${p.id}">${D.q[p.id]||0}</span><button onclick="q(${p.id},1)" aria-label="Mais">+</button></div></div>`}).join(''):'<p class="m">Preencha os valores na aba Ajustes.</p>'}${ex}
  <div id="dbox">${dBox()}</div><div class="tot"><span>Total</span><b id="tot">${R(tot())}</b></div></div>
  <div class="c"><h2>Fotos do estofado</h2><input type="file" accept="image/*" multiple onchange="addPh(this.files);this.value=''" style="margin:0"><div class="ph" id="ph"></div></div>
@@ -271,8 +300,10 @@ async function send(andWa){
  const items=priced().filter(p=>D.q[p.id]>0).map(p=>{const e=eff(p);return {name:p.name,price:e,full:e<Number(p.price)?Number(p.price):0,qty:D.q[p.id]}}).concat(D.extra);
  if(!D.n.trim())return toast('Digite o nome do cliente.');
  if(D.t.replace(/\D/g,'').length<10)return toast('Digite o WhatsApp com DDD.');
+ if(!D.cid.trim())return toast('Digite a cidade do cliente.');
+ if(D.e.trim().length<5)return toast('Digite o endereço do cliente.');
  if(!items.length)return toast('Escolha pelo menos um serviço.');
- const f={name:D.n.trim(),phone:D.t,end:D.e.trim(),items,sub:sub(),pct:pct(),why:pct()?D.why.trim():'',total:tot(),photos:D.photos,o:D.o.trim()};
+ const f={name:D.n.trim(),phone:D.t,city:normCity(D.cid),end:D.e.trim(),items,sub:sub(),pct:pct(),why:pct()?D.why.trim():'',total:tot(),photos:D.photos,o:D.o.trim()};
  let b;
  if(D.edit){const old=B.find(x=>x.id==D.edit)||{};b={...old,...f,id:D.edit,updated:Date.now()};try{await updateDoc(doc(db,'orcamentos',b.id),{...f,updated:b.updated})}catch(e){return toast('Não consegui salvar as alterações.')}toast('Alterações salvas.')}
  else{b={id:crypto.randomUUID(),num:Math.max(B.length,...B.map(x=>x.num||0))+1,...f,status:'pendente',created:Date.now()};try{await setDoc(doc(db,'orcamentos',b.id),b)}catch(e){return toast('Não consegui salvar o orçamento.')}}
@@ -280,12 +311,15 @@ async function send(andWa){
 }
 function edit(id){
  const b=B.find(x=>x.id==id);if(!b)return;
- D=fresh();D.edit=id;D.n=b.name;D.t=b.phone;D.e=b.end||'';D.o=b.o||'';D.photos=[...(b.photos||[])];
+ D=fresh();D.edit=id;D.n=b.name;D.t=b.phone;D.e=b.end||'';D.cid=b.city||'';D.o=b.o||'';D.photos=[...(b.photos||[])];
  if(b.pct>0){D.disc=true;D.pct=b.pct;D.why=b.why||''}
  (b.items||[]).forEach(i=>{const p=C.prices.find(p=>p.name==i.name&&Number(p.price)>0);if(p)D.q[p.id]=(D.q[p.id]||0)+i.qty;else D.extra.push({...i})});
  window.D=D;go('novo');
 }
 function cancelEdit(){D=fresh();window.D=D;go('hist')}
+const normCity=c=>{c=c.trim().replace(/\s+/g,' ');const k=allCities().find(x=>x.toLowerCase()==c.toLowerCase());return k||c};
+function allCities(){const s=new Set(C.cities||[]);B.forEach(b=>b.city&&s.add(b.city));return [...s].sort((a,b)=>a.localeCompare(b,'pt-BR'))}
+const mapUrl=b=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([b.end,b.city,'MA'].filter(Boolean).join(', '));
 function vSum(){
  const m=today().slice(0,7),inM=b=>(b.date||'').slice(0,7)==m||(b.doneAt||'').slice(0,7)==m;
  const pend=B.filter(b=>(b.status||'pendente')=='pendente'),ap=B.filter(b=>b.status=='aprovado'),re=B.filter(b=>b.status=='realizado'&&inM(b));
@@ -294,10 +328,16 @@ function vSum(){
 }
 function vHist(){
  if(!B.length)return '<div class="c"><p class="m">Nenhum orçamento ainda.</p></div>';
- const st=b=>b.status||'pendente',L=flt=='todos'?B:B.filter(b=>st(b)==flt);
- const fl=`<div class="flt">${[['todos','Todos'],['pendente','Aguardando'],['aprovado','Aprovados'],['realizado','Realizados'],['perdido','Perdidos']].map(f=>`<button class="${flt==f[0]?'on':''}" onclick="setF('${f[0]}')">${f[1]} (${f[0]=='todos'?B.length:B.filter(b=>st(b)==f[0]).length})</button>`).join('')}</div>`;
- return vSum()+fl+(L.length?L.map(card).join(''):'<div class="c"><p class="m">Nada aqui.</p></div>');
+ const st=b=>b.status||'pendente',cs=allCities(),inC=b=>fcid=='todas'||(fcid=='_'?!b.city:b.city==fcid),BC=B.filter(inC);
+ let L=flt=='todos'?BC:BC.filter(b=>st(b)==flt);
+ if(flt=='aprovado')L=[...L].sort((a,b)=>(a.date||'')<(b.date||'')?-1:1);
+ const cf=`<div class="flt">${[['todas','Todas as cidades'],...cs.map(c=>[c,c]),...(B.some(b=>!b.city)?[['_','Sem cidade']]:[])].map(f=>`<button class="${fcid==f[0]?'on':''}" onclick="setC(this.dataset.c)" data-c="${esc(f[0])}">${esc(f[1])} (${f[0]=='todas'?B.length:B.filter(b=>f[0]=='_'?!b.city:b.city==f[0]).length})</button>`).join('')}</div>`;
+ const fl=`<div class="flt">${[['todos','Todos'],['pendente','Aguardando'],['aprovado','Aprovados'],['realizado','Realizados'],['perdido','Perdidos']].map(f=>`<button class="${flt==f[0]?'on':''}" onclick="setF('${f[0]}')">${f[1]} (${f[0]=='todos'?BC.length:BC.filter(b=>st(b)==f[0]).length})</button>`).join('')}</div>`;
+ const grp=fcid=='todas'&&cs.length>1;
+ const body=!L.length?'<div class="c"><p class="m">Nada aqui.</p></div>':grp?[...cs,'_'].map(c=>{const g=L.filter(b=>c=='_'?!b.city:b.city==c);return g.length?`<p class="lbl" style="margin:16px 2px 8px">${c=='_'?'Sem cidade':esc(c)} · ${g.length}</p>`+g.map(card).join(''):''}).join(''):L.map(card).join('');
+ return vSum()+cf+fl+body;
 }
+function setC(c){fcid=c;render()}
 function card(b){
  const s=b.status||'pendente',id=esc(b.id);
  const lbl=s=='aprovado'?'Aprovado · '+fd(b.date):s=='realizado'?'Realizado · '+fd(doneDay(b)):ST[s];
@@ -316,7 +356,7 @@ function card(b){
   a=`<div class="acts">${btn.join('')}</div>`;
  }
  return `<div class="c ${past?'due':''}"><div class="ch"><b>${esc(b.name)}</b><span class="tag ${s}">${lbl}</span></div>
- <p class="m">${(b.items||[]).map(i=>`${i.qty}x ${esc(i.name)}`).join(', ')}</p><p style="margin:4px 0"><b>${R(b.total)}</b>${b.pct>0?` <span class="m">(${esc(b.pct)}% off${b.why?': '+esc(b.why):''})</span>`:''}</p>${past?'<p class="m" style="font-size:.82rem">A data do serviço já chegou. Foi realizado?</p>':''}${a}</div>`;
+ ${b.end||b.city?`<p class="adr">${esc([b.end,b.city].filter(Boolean).join(' · '))} <a href="${mapUrl(b)}" target="_blank" rel="noopener">Ver no mapa</a></p>`:'<p class="adr" style="color:var(--er)">Sem endereço: toque em Editar para completar</p>'}<p class="m">${(b.items||[]).map(i=>`${i.qty}x ${esc(i.name)}`).join(', ')}</p><p style="margin:4px 0"><b>${R(b.total)}</b>${b.pct>0?` <span class="m">(${esc(b.pct)}% off${b.why?': '+esc(b.why):''})</span>`:''}</p>${past?'<p class="m" style="font-size:.82rem">A data do serviço já chegou. Foi realizado?</p>':''}${a}</div>`;
 }
 function setF(f){flt=f;render()}
 function ask(id,k){act={id,k};delId=null;render()}
@@ -342,20 +382,24 @@ function remind(id){const b=B.find(x=>x.id==id);if(!b)return;const it=(b.items||
  openWa(b.phone,`Olá, ${b.name.split(' ')[0]}! Aqui é da LG Premium Hygiene.\nJá faz 6 meses da higienização do seu ${it||'estofado'}. O recomendado é higienizar a cada 6 meses para manter ácaros, bactérias e odores longe.\n\nQuer agendar a próxima? É só responder esta mensagem.`)}
 async function markRem(id){try{await updateDoc(doc(db,'orcamentos',id),{lembrado:true,lembradoEm:Date.now()});toast('Marcado como lembrado.')}catch(e){toast('Não consegui salvar.')}}
 function vAj(){
- const sl=(C.slots||[]).filter(d=>d>=today()).sort();
- return `<div class="c"><h2>Dias disponíveis para o cliente</h2><div class="row2"><input type="date" id="nd" min="${today()}"><button class="sm" onclick="addDay()">Adicionar</button></div><div class="days">${sl.length?sl.map(d=>`<button class="dy" onclick="rmDay('${d}')" aria-label="Remover ${fd(d)}">${fd(d)} ×</button>`).join(''):'<span class="m">Nenhum dia aberto.</span>'}</div></div>
+ const bl=(C.blocked||[]).filter(d=>d>=today()).sort();
+ const up=[];for(let n=0;n<120;n++){const x=new Date(today()+'T12:00');x.setDate(x.getDate()+n);const k=iso(x),h=holName(k),w=x.getDay();if(h&&w>0&&w<6)up.push(`${fd(k).slice(0,5)} ${h}`)}
+ return `<div class="c"><h2>Agenda do <i>cliente</i></h2><p class="m" style="margin-bottom:10px">O cliente escolhe qualquer dia de segunda a sexta no calendário. Sábados, domingos e feriados já ficam fechados. Bloqueie aqui folgas ou feriados da sua cidade.</p><div class="row2"><input type="date" id="nd" min="${today()}"><button class="sm" onclick="addDay()">Bloquear dia</button></div><div class="days">${bl.length?bl.map(d=>`<button class="dy" onclick="rmDay('${d}')" aria-label="Desbloquear ${fd(d)}">${fd(d)} ×</button>`).join(''):'<span class="m">Nenhum dia bloqueado.</span>'}</div>${up.length?`<p class="m" style="font-size:.8rem">Feriados já fechados nos próximos meses: ${up.join(' · ')}.</p>`:''}</div>
+ <div class="c"><h2>Cidades atendidas</h2><p class="m" style="margin-bottom:10px">Aparecem como sugestão ao digitar a cidade do cliente.</p><div class="days" style="margin-top:0">${(C.cities||[]).map((c,i)=>`<button class="dy" onclick="rmCity(${i})" aria-label="Remover ${esc(c)}">${esc(c)} ×</button>`).join('')}</div><div class="row2"><input id="ncid" placeholder="Nova cidade"><button class="sm" onclick="addCity()">Adicionar</button></div></div>
  <div class="c"><h2>Tabela de preços</h2><p class="m" style="margin-bottom:10px">Só aparecem no orçamento os serviços com valor. Preencha "Promo" para mostrar o preço normal riscado; deixe vazio para tirar a promoção.</p><div class="ph2"><span>Serviço</span><span>Normal R$</span><span>Promo R$</span><span></span></div>${C.prices.map((p,i)=>`<div class="p"><input value="${esc(p.name)}" onchange="C.prices[${i}].name=this.value;saveC()" aria-label="Nome"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="R$" value="${esc(p.price)}" onchange="C.prices[${i}].price=this.value;saveC()" aria-label="Valor normal"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="—" value="${esc(p.promo||'')}" onchange="C.prices[${i}].promo=this.value;saveC()" aria-label="Valor promocional"><button onclick="rmP(${i})" aria-label="Remover">×</button></div>`).join('')}<button class="btn ghost" onclick="addP()">Adicionar serviço</button><button class="sm" style="margin-top:10px" onclick="clearPromo()">Encerrar todas as promoções</button></div>
  <div class="c"><h2>Logo da empresa</h2><p class="m" style="margin-bottom:8px">Sem logo enviada, o app usa a logo prata da marca.</p><input type="file" accept="image/*" onchange="setLogo(this.files[0])" style="margin:0"></div>
  <div class="c"><h2>Trocar senha do painel</h2><input id="np" type="password" placeholder="Nova senha"><button class="btn ghost" onclick="setPass()">Salvar senha</button></div>`;
 }
-function addDay(){const d=$('#nd').value;if(!d)return;if(!C.slots.includes(d))C.slots.push(d);saveC();render()}
-function rmDay(d){C.slots=C.slots.filter(x=>x!=d);saveC();render()}
+function addDay(){const d=$('#nd').value;if(!d)return;if(!C.blocked.includes(d))C.blocked.push(d);saveC();render()}
+function rmDay(d){C.blocked=C.blocked.filter(x=>x!=d);saveC();render()}
+function addCity(){const v=$('#ncid').value.trim().replace(/\s+/g,' ');if(!v)return;if(!C.cities.some(c=>c.toLowerCase()==v.toLowerCase()))C.cities.push(v);saveC();render()}
+function rmCity(i){C.cities.splice(i,1);saveC();render()}
 function addP(){C.prices.push({id:Date.now(),name:'',price:'',promo:''});saveC();render()}
 function rmP(i){C.prices.splice(i,1);saveC();render()}
 function clearPromo(){C.prices.forEach(p=>p.promo='');saveC();render();toast('Promoções encerradas.')}
 function setLogo(f){if(f)shrink(f,300,.85,u=>{C.logo=u;saveC();head();toast('Logo atualizada.')})}
 function setPass(){const v=$('#np').value.trim();if(v.length<4)return toast('Use pelo menos 4 caracteres.');C.pass=v;saveC();$('#np').value='';toast('Senha trocada.')}
-Object.assign(window,{D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,setF,ask,setSt,remind,markRem});
+Object.assign(window,{D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity});
 Object.defineProperty(window,'act',{get:()=>act,set:v=>{act=v}});
 (async()=>{await loadC();head();if(Q)return client();let ok=false;try{ok=sessionStorage.getItem('lgok')=='1'}catch(e){}ok?start():gate()})();
 </script>
