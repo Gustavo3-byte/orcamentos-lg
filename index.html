@@ -78,6 +78,54 @@ s{color:var(--mu);font-weight:400}
 .ok{border-left:4px solid var(--okTx)}
 .foot{text-align:center;color:var(--mu);font-size:.72rem;letter-spacing:.12em;margin-top:22px}
 .edt{background:var(--warnBg);color:var(--warnTx);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:.88rem}
+/* ---------- página do cliente ---------- */
+body.cli header{display:none}
+body.cli .w{padding-bottom:150px}
+.hero{background:radial-gradient(120% 90% at 85% 0%,#2C4670 0%,transparent 60%),linear-gradient(165deg,var(--navy2),var(--navy) 50%,var(--navy3));color:#EEEEEC;margin:0 calc(-1*max(16px,env(safe-area-inset-left)));padding:calc(18px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-left)) 26px;position:relative;overflow:hidden}
+.hero .top{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.hero .top img{width:46px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+.hero .top span{font-size:.7rem;letter-spacing:.16em;color:#B9C3CF;line-height:1.35}
+.hero h1{font:600 2rem/1.08 var(--serif);margin:0 0 10px;letter-spacing:-.015em;max-width:15ch}
+.hero h1 i{color:var(--silver)}
+.hero .meta{color:#B9C3CF;font-size:.88rem;margin:0}
+.hero .meta b{color:#fff;font-weight:600}
+.hero svg.spk{position:absolute;right:18px;top:64px;width:92px;opacity:.9}
+.st{display:flex;gap:12px;align-items:center;border-radius:16px;padding:14px 16px;margin:-14px 0 14px;position:relative;background:var(--card);border:1px solid var(--bd);box-shadow:0 8px 24px rgba(14,24,40,.12)}
+.st .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:var(--warnBg);color:var(--warnTx)}
+.st.ok .ic{background:var(--okBg);color:var(--okTx)}
+.st b{display:block;font-size:.95rem}.st small{color:var(--mu);font-size:.82rem}
+.lbl{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);font-weight:700;margin:0 0 4px}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.info b{display:block}.info span{color:var(--mu);font-size:.88rem}
+.its{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.it{background:linear-gradient(180deg,var(--soft),var(--card));border:1px solid var(--bd);border-radius:16px;padding:12px 12px 14px;text-align:center;position:relative}
+.it svg{width:100%;height:92px;display:block;margin:2px 0 8px}
+.it b{display:block;font-size:.92rem;line-height:1.25}
+.it small{color:var(--mu);font-size:.8rem}
+.it .qt{position:absolute;top:10px;left:10px;background:var(--ac);color:var(--acTx);border-radius:99px;font-size:.75rem;font-weight:700;padding:2px 8px}
+.it .pr{position:absolute;top:10px;right:10px;background:var(--okBg);color:var(--okTx);border-radius:99px;font-size:.68rem;font-weight:700;padding:2px 7px}
+.inc{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.inc div{display:flex;gap:10px;align-items:center;font-size:.86rem;line-height:1.3}
+.inc svg{width:38px;height:38px;flex-shrink:0}
+.vl .r{border-top:1px dashed var(--bd)}
+.total{background:linear-gradient(150deg,var(--navy2),var(--navy));color:#EEEEEC;border-radius:18px;padding:18px;margin-bottom:12px;border:1px solid rgba(215,220,227,.18);display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.total small{color:#B9C3CF;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase}
+.total b{font:600 2.1rem/1 var(--serif);color:#fff;display:block;margin-top:4px}
+.total .eco{background:rgba(215,220,227,.14);border:1px solid rgba(215,220,227,.3);color:#fff;border-radius:12px;padding:7px 10px;font-size:.8rem;text-align:right}
+.steps{list-style:none;margin:10px 0 0;padding:0;counter-reset:s}
+.steps li{display:flex;gap:12px;padding-bottom:16px;position:relative}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:17px;top:38px;bottom:2px;border-left:2px dotted var(--bd)}
+.steps .n{width:36px;height:36px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;background:var(--soft);color:var(--tx);font-weight:700;border:1px solid var(--bd)}
+.steps li.dn .n{background:var(--okTx);color:#fff;border-color:var(--okTx)}
+.steps li.cur .n{background:var(--ac);color:var(--acTx);border-color:var(--ac)}
+.steps b{display:block;font-size:.92rem}.steps small{color:var(--mu);font-size:.82rem}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--bd);padding:10px max(16px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar .btn{margin:0;display:flex;align-items:center;justify-content:center;gap:8px}
+.bar .btn.full{grid-column:1/-1}
+.bar svg{width:20px;height:20px}
+.dy small{display:block;font-size:.7rem;color:var(--mu)}.dy.on small{color:inherit}
+@media print{.bar,#toast,.days,.noprint{display:none!important}body.cli .w{padding-bottom:0}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}.total,.it .qt{-webkit-print-color-adjust:exact;print-color-adjust:exact}.c,.it{break-inside:avoid}}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%}
 #toast.on{opacity:1}
 </style>
@@ -101,7 +149,7 @@ const dayDiff=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e
 const Q=new URLSearchParams(location.search).get('o');
 const DEF=[{id:1,name:'Sofá retrátil 2 lugares',price:250},{id:2,name:'Sofá retrátil 3 lugares',price:''},{id:3,name:'Sofá de canto',price:''},{id:4,name:'Colchão solteiro',price:''},{id:5,name:'Colchão casal',price:''},{id:6,name:'Poltrona',price:''}];
 const ST={pendente:'Aguardando',aprovado:'Aprovado',realizado:'Realizado',perdido:'Perdido'};
-const fresh=()=>({q:{},extra:[],photos:[],n:'',t:'',o:'',disc:false,pct:'',why:'',edit:null});
+const fresh=()=>({q:{},extra:[],photos:[],n:'',t:'',e:'',o:'',disc:false,pct:'',why:'',edit:null});
 let C={prices:DEF,slots:[],pass:'12345',logo:''},B=[],tab='novo',D=fresh(),delId=null,pick='',flt='todos',act=null;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3000)}
 async function loadC(){try{const s=await getDoc(doc(db,'config','main'));if(s.exists())Object.assign(C,s.data())}catch(e){toast('Sem conexão com o banco de dados.')}if(!Array.isArray(C.slots))C.slots=[]}
@@ -113,22 +161,72 @@ const line=i=>`<div class="r"><div>${i.qty}x ${esc(i.name)}${i.full>i.price?`<sm
 const discLine=b=>b.pct>0?`<div class="r"><div>Desconto de ${esc(b.pct)}%${b.why?`<small>${esc(b.why)}</small>`:''}</div><b>− ${R(b.sub-b.total)}</b></div>`:'';
 const saved=b=>(b.items||[]).reduce((a,i)=>a+(i.full>i.price?(i.full-i.price)*i.qty:0),0)+(b.sub-b.total);
 /* ---------- página do cliente ---------- */
+const LGWA='5598984756931';
+/* ilustrações dos itens (marinho + prata + bege, desenho próprio) */
+const ART={
+ sofa:`<svg viewBox="0 0 160 92" aria-hidden="true"><ellipse cx="80" cy="86" rx="66" ry="4" fill="#16233A" opacity=".12"/><rect x="26" y="18" width="108" height="40" rx="12" fill="#C9BFB3"/><rect x="31" y="22" width="47" height="32" rx="9" fill="#DDD4C9"/><rect x="82" y="22" width="47" height="32" rx="9" fill="#DDD4C9"/><rect x="22" y="50" width="116" height="20" rx="8" fill="#B5AA9D"/><rect x="28" y="52" width="51" height="12" rx="6" fill="#E6DED4"/><rect x="81" y="52" width="51" height="12" rx="6" fill="#E6DED4"/><rect x="10" y="36" width="20" height="38" rx="9" fill="#A3998E"/><rect x="130" y="36" width="20" height="38" rx="9" fill="#A3998E"/><rect x="22" y="72" width="5" height="10" rx="2" fill="#16233A"/><rect x="133" y="72" width="5" height="10" rx="2" fill="#16233A"/><path d="M118 10l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#8FA2B8"/></svg>`,
+ canto:`<svg viewBox="0 0 160 92" aria-hidden="true"><ellipse cx="80" cy="86" rx="70" ry="4" fill="#16233A" opacity=".12"/><rect x="14" y="16" width="132" height="34" rx="11" fill="#C9BFB3"/><rect x="104" y="16" width="42" height="64" rx="11" fill="#B5AA9D"/><rect x="18" y="20" width="40" height="26" rx="8" fill="#DDD4C9"/><rect x="61" y="20" width="40" height="26" rx="8" fill="#DDD4C9"/><rect x="14" y="44" width="94" height="22" rx="8" fill="#B5AA9D"/><rect x="18" y="47" width="42" height="12" rx="6" fill="#E6DED4"/><rect x="62" y="47" width="42" height="12" rx="6" fill="#E6DED4"/><rect x="108" y="48" width="34" height="26" rx="7" fill="#E6DED4"/><rect x="16" y="68" width="5" height="12" rx="2" fill="#16233A"/><rect x="138" y="80" width="5" height="6" rx="2" fill="#16233A"/></svg>`,
+ retratil:`<svg viewBox="0 0 160 92" aria-hidden="true"><ellipse cx="80" cy="86" rx="66" ry="4" fill="#16233A" opacity=".12"/><rect x="26" y="12" width="108" height="38" rx="12" fill="#C9BFB3"/><rect x="31" y="16" width="47" height="30" rx="9" fill="#DDD4C9"/><rect x="82" y="16" width="47" height="30" rx="9" fill="#DDD4C9"/><rect x="22" y="44" width="116" height="16" rx="7" fill="#B5AA9D"/><rect x="26" y="58" width="108" height="18" rx="7" fill="#E6DED4" stroke="#B5AA9D" stroke-width="2"/><path d="M60 67h40M92 62l8 5-8 5" stroke="#5C7189" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="10" y="30" width="20" height="38" rx="9" fill="#A3998E"/><rect x="130" y="30" width="20" height="38" rx="9" fill="#A3998E"/></svg>`,
+ colchao:`<svg viewBox="0 0 160 92" aria-hidden="true"><ellipse cx="80" cy="86" rx="68" ry="4" fill="#16233A" opacity=".12"/><path d="M20 40l26-22h96l-26 22z" fill="#EEEAE4"/><path d="M20 40h96v34H20z" fill="#DDD4C9"/><path d="M116 40l26-22v34l-26 22z" fill="#C9BFB3"/><path d="M20 50h96M20 62h96" stroke="#C9BFB3" stroke-width="2"/><g fill="#B5AA9D"><circle cx="50" cy="29" r="2"/><circle cx="74" cy="29" r="2"/><circle cx="98" cy="29" r="2"/><circle cx="122" cy="29" r="2"/><circle cx="62" cy="36" r="2"/><circle cx="86" cy="36" r="2"/><circle cx="110" cy="36" r="2"/></g><path d="M30 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#8FA2B8"/></svg>`,
+ cadeira:`<svg viewBox="0 0 160 92" aria-hidden="true"><ellipse cx="80" cy="86" rx="34" ry="4" fill="#16233A" opacity=".12"/><rect x="58" y="6" width="44" height="46" rx="10" fill="#C9BFB3"/><rect x="63" y="11" width="34" height="36" rx="7" fill="#DDD4C9"/><rect x="52" y="50" width="56" height="14" rx="6" fill="#B5AA9D"/><rect x="56" y="52" width="48" height="7" rx="3.5" fill="#E6DED4"/><path d="M58 64l-4 20M102 64l4 20M66 64l-1 16M94 64l1 16" stroke="#16233A" stroke-width="4" stroke-linecap="round"/></svg>`,
+ poltrona:`<svg viewBox="0 0 160 92" aria-hidden="true"><ellipse cx="80" cy="86" rx="46" ry="4" fill="#16233A" opacity=".12"/><path d="M48 50V22c0-8 6-14 14-14h36c8 0 14 6 14 14v28z" fill="#C9BFB3"/><rect x="54" y="14" width="52" height="38" rx="10" fill="#DDD4C9"/><rect x="44" y="50" width="72" height="20" rx="8" fill="#B5AA9D"/><rect x="50" y="52" width="60" height="11" rx="5" fill="#E6DED4"/><rect x="34" y="34" width="20" height="40" rx="9" fill="#A3998E"/><rect x="106" y="34" width="20" height="40" rx="9" fill="#A3998E"/><rect x="42" y="72" width="5" height="10" rx="2" fill="#16233A"/><rect x="113" y="72" width="5" height="10" rx="2" fill="#16233A"/></svg>`,
+ almofada:`<svg viewBox="0 0 160 92" aria-hidden="true"><ellipse cx="80" cy="84" rx="44" ry="4" fill="#16233A" opacity=".12"/><path d="M42 20q38-12 76 0q10 28 0 56q-38 10-76 0q-10-28 0-56z" fill="#DDD4C9" stroke="#B5AA9D" stroke-width="2"/><path d="M58 30q22-6 44 0M58 66q22 6 44 0" stroke="#C9BFB3" stroke-width="2" fill="none"/><circle cx="80" cy="48" r="4" fill="#A3998E"/></svg>`,
+ tapete:`<svg viewBox="0 0 160 92" aria-hidden="true"><path d="M30 26h100l14 48H16z" fill="#C9BFB3"/><path d="M40 32h80l9 36H31z" fill="none" stroke="#16233A" stroke-width="2" opacity=".5"/><path d="M58 50h44" stroke="#5C7189" stroke-width="3" stroke-linecap="round"/><path d="M30 26v-4M50 26v-4M70 26v-4M90 26v-4M110 26v-4M130 26v-4" stroke="#A3998E" stroke-width="2"/></svg>`,
+ cama:`<svg viewBox="0 0 160 92" aria-hidden="true"><ellipse cx="80" cy="86" rx="66" ry="4" fill="#16233A" opacity=".12"/><rect x="16" y="14" width="22" height="66" rx="5" fill="#A3998E"/><rect x="36" y="42" width="112" height="26" rx="6" fill="#DDD4C9"/><rect x="42" y="32" width="30" height="14" rx="7" fill="#EEEAE4"/><rect x="36" y="64" width="112" height="8" rx="3" fill="#B5AA9D"/><rect x="142" y="70" width="5" height="12" rx="2" fill="#16233A"/></svg>`,
+ outro:`<svg viewBox="0 0 160 92" aria-hidden="true"><circle cx="80" cy="46" r="32" fill="#E6DED4"/><path d="M80 22l5 14 14 5-14 5-5 14-5-14-14-5 14-5z" fill="#5C7189"/><path d="M108 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#8FA2B8"/></svg>`};
+function artOf(n){n=(n||'').toLowerCase();
+ if(n.includes('canto'))return ART.canto;if(n.includes('retr'))return ART.retratil;if(n.includes('colch'))return ART.colchao;if(n.includes('poltr'))return ART.poltrona;if(n.includes('cadeir'))return ART.cadeira;if(n.includes('almof'))return ART.almofada;if(n.includes('tapet'))return ART.tapete;if(n.includes('cama')||n.includes('cabeceira'))return ART.cama;if(n.includes('sof')||n.includes('estof'))return ART.sofa;return ART.outro}
+const ICO={
+ wa:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>',
+ pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15l3 3 3-3"/></svg>',
+ ok:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ wait:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'};
+/* o que está incluso: ilustrações pequenas */
+const INC=[
+ ['Remove até 99% de ácaros e bactérias','<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E6EAF0"/><circle cx="20" cy="20" r="8" fill="#16233A"/><path d="M20 8v4M20 28v4M8 20h4M28 20h4M11.5 11.5l3 3M25.5 25.5l3 3M28.5 11.5l-3 3M14.5 25.5l-3 3" stroke="#16233A" stroke-width="2.4" stroke-linecap="round"/><path d="M9 31L31 9" stroke="#A8362C" stroke-width="3" stroke-linecap="round"/></svg>'],
+ ['Tira manchas e sujeira profunda','<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E6EAF0"/><path d="M20 9c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z" fill="#5C7189"/><path d="M16.5 24.5a3.5 3.5 0 0 0 3.5 3.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'],
+ ['Elimina odores, suor e pelos','<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E6EAF0"/><path d="M13 27c0-4 4-4 4-8s-4-4-4-8M20 27c0-4 4-4 4-8s-4-4-4-8M27 27c0-4 4-4 4-8s-4-4-4-8" stroke="#16233A" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>'],
+ ['Produtos que não agridem o tecido','<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E6EAF0"/><path d="M12 28c0-10 6-16 17-17-1 11-7 17-17 17z" fill="#5C7189"/><path d="M12 28l9-9" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>']];
 async function client(){
- $('#nav').style.display='none';head('Seu <i>orçamento</i>');
+ document.body.classList.add('cli');$('#nav').style.display='none';
  let s;try{s=await getDoc(doc(db,'orcamentos',Q))}catch(e){}
- if(!s||!s.exists())return $('#app').innerHTML='<div class="c"><p class="m">Orçamento não encontrado. Peça um novo link pelo WhatsApp.</p></div>';
- const b=s.data(),sl=(C.slots||[]).filter(d=>d>=today()).sort();
- const eco=saved(b);
- const ph=b.photos&&b.photos.length?`<div class="ph">${b.photos.filter(p=>p.startsWith('data:image/')).map(p=>`<img src="${p}" alt="Foto do estofado">`).join('')}</div>`:'';
- let a;
- if(b.status=='aprovado'||b.status=='realizado')a=`<div class="c"><span class="tag ${b.status}">${b.status=='realizado'?'Serviço realizado':'Aprovado'}</span><p class="big" style="margin:10px 0 4px">${fd(b.doneAt||b.date)}</p><p class="m">${b.status=='realizado'?'Obrigado pela confiança! A próxima higienização é recomendada em 6 meses.':'Serviço agendado. Qualquer dúvida, é só chamar no WhatsApp.'}</p></div>`;
- else if(b.status=='perdido')a='<div class="c"><p class="m">Este orçamento foi encerrado. Quer um novo? É só chamar no WhatsApp.</p></div>';
- else if(!sl.length)a='<div class="c"><p class="m">No momento não há datas abertas. Fale com a gente pelo WhatsApp para combinar o dia.</p></div>';
- else a=`<div class="c"><h2>Escolha o <i>dia</i> do serviço</h2><div class="days">${sl.map(d=>`<button class="dy" data-d="${d}" onclick="pickDay('${d}')">${fd(d)}</button>`).join('')}</div><button class="btn wa" id="ap" disabled onclick="approve()">Aprovar orçamento</button></div>`;
- $('#app').innerHTML=`<div class="c"><h2>Olá, ${esc(b.name.split(' ')[0])}!</h2><p class="m">Seu orçamento de higienização:</p>${b.items.map(line).join('')}${discLine(b)}<div class="tot"><span>Total</span><b>${R(b.total)}</b></div>${eco>0.009?`<p class="m" style="margin-top:6px">Você economiza ${R(eco)}.</p>`:''}${b.o?`<p class="m" style="margin-top:10px">${esc(b.o)}</p>`:''}${ph}</div>${a}`;
+ if(!s||!s.exists())return $('#app').innerHTML=`<div class="hero"><div class="top"><img src="logo.png" alt=""><span>LG PREMIUM HYGIENE</span></div><h1>Orçamento não <i>encontrado</i></h1><p class="meta">Peça um novo link pelo WhatsApp.</p></div>`;
+ const b=s.data(),sl=(C.slots||[]).filter(d=>d>=today()).sort(),st=b.status||'pendente',first=esc(b.name.split(' ')[0]);
+ const eco=saved(b),nItems=(b.items||[]).reduce((a,i)=>a+i.qty,0);
+ const num=b.num?'Nº '+String(b.num).padStart(4,'0')+' · ':'';
+ const cdate=b.created>1e9?new Date(b.created).toLocaleDateString('pt-BR'):'';
+ const logo=C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo.png';
+ const spk='<svg class="spk" viewBox="0 0 92 92" aria-hidden="true"><path d="M60 8l5 15 15 5-15 5-5 15-5-15-15-5 15-5z" fill="#D7DCE3" opacity=".9"/><path d="M28 44l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#D7DCE3" opacity=".55"/><path d="M74 58l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#D7DCE3" opacity=".7"/></svg>';
+ const hero=`<div class="hero">${spk}<div class="top"><img src="${logo}" alt="LG Premium Hygiene"><span>LG PREMIUM HYGIENE<br>SANTA INÊS · SANTA LUZIA</span></div><h1>${first}, aqui está o seu <i>orçamento</i></h1><p class="meta">${num}${cdate?`<b>${cdate}</b> · `:''}${nItems} ${nItems==1?'item':'itens'} para higienizar</p></div>`;
+ const stx={pendente:['wait','Aguardando sua aprovação','Escolha o dia logo abaixo e aprove em 1 toque.'],aprovado:['ok','Orçamento aprovado'+(b.date?' · serviço em '+fd(b.date):''),'Está tudo certo! Qualquer dúvida, é só chamar no WhatsApp.'],realizado:['ok','Serviço realizado em '+fd(b.doneAt||b.date),'Obrigado pela confiança! A próxima higienização é recomendada em 6 meses.'],perdido:['wait','Orçamento encerrado','Quer um novo? É só chamar no WhatsApp.']}[st];
+ const stCard=`<div class="st ${st=='aprovado'||st=='realizado'?'ok':''}"><div class="ic">${ICO[stx[0]]}</div><div><b>${stx[1]}</b><small>${stx[2]}</small></div></div>`;
+ const info=`<div class="c info"><div><p class="lbl">Cliente</p><b>${esc(b.name)}</b>${b.end?`<span>${esc(b.end)}</span>`:''}</div><div><p class="lbl">Serviço</p><b>Higienização</b><span>Extração profunda</span></div></div>`;
+ const its=`<div class="c"><p class="lbl">O que vai ser higienizado</p><div class="its">${(b.items||[]).map(i=>`<div class="it">${i.qty>1?`<span class="qt">${i.qty}x</span>`:''}${i.full>i.price?'<span class="pr">PROMO</span>':''}${artOf(i.name)}<b>${esc(i.name)}</b><small>${i.full>i.price?`<s>${R(i.full)}</s> `:''}${R(i.price)}${i.qty>1?' cada':''}</small></div>`).join('')}</div></div>`;
+ const vals=`<div class="c vl"><p class="lbl">Valores</p>${b.items.map(line).join('')}${discLine(b)}</div>`;
+ const total=`<div class="total"><div><small>Total</small><b>${R(b.total)}</b></div>${eco>0.009?`<div class="eco">Você economiza<br><b style="font:700 1rem var(--sans);margin:0">${R(eco)}</b></div>`:''}</div>`;
+ const inc=`<div class="c"><p class="lbl">O que está incluso</p><div class="inc">${INC.map(x=>`<div>${x[1]}<span>${x[0]}</span></div>`).join('')}</div></div>`;
+ const ob=b.o?`<div class="c"><p class="lbl">Observações</p><p style="margin:0">${esc(b.o)}</p></div>`:'';
+ const phs=(b.photos||[]).filter(p=>p.startsWith('data:image/'));
+ const ph=phs.length?`<div class="c"><p class="lbl">Fotos do seu estofado</p><div class="ph">${phs.map(p=>`<img src="${p}" alt="Foto do estofado">`).join('')}</div></div>`:'';
+ const k={pendente:0,aprovado:2,realizado:4,perdido:0}[st];
+ const stp=[['Você aprova o orçamento','Escolhendo o melhor dia aqui mesmo.'],['Confirmamos pelo WhatsApp','Horário e endereço combinados.'],['Higienização no local','Extração profunda: você vê a água suja saindo.'],['Secagem e cuidado','Em poucas horas, pronto para usar.']];
+ const steps=`<div class="c"><p class="lbl">Como funciona</p><ol class="steps">${stp.map((x,i)=>`<li class="${i<k?'dn':i==k&&st!='perdido'?'cur':''}"><span class="n">${i<k?ICO.ok:i+1}</span><div><b>${x[0]}</b><small>${x[1]}</small></div></li>`).join('')}</ol></div>`;
+ let pickBox='';
+ if(st=='pendente'&&sl.length)pickBox=`<div class="c noprint" id="pk"><h2>Escolha o <i>dia</i> do serviço</h2><div class="days">${sl.map(d=>{const w=new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');return `<button class="dy" data-d="${d}" onclick="pickDay('${d}')"><small>${w}</small>${fd(d).slice(0,5)}</button>`}).join('')}</div><p class="m" style="font-size:.85rem">Depois de escolher, toque em <b>Aprovar orçamento</b>.</p></div>`;
+ else if(st=='pendente')pickBox=`<div class="c noprint"><p class="m">No momento não há datas abertas. Toque em <b>Combinar o dia</b> para falar com a gente.</p></div>`;
+ $('#app').innerHTML=hero+stCard+info+its+vals+total+inc+ob+ph+steps+pickBox;
+ const duv=`Olá! Sou ${b.name.split(' ')[0]} e tenho uma dúvida sobre o meu orçamento de higienização (${R(b.total)}).`;
+ const comb=`Olá! Sou ${b.name.split(' ')[0]}. Quero combinar o dia da higienização do meu orçamento de ${R(b.total)}.`;
+ let main;
+ if(st=='pendente'&&sl.length)main=`<button class="btn wa full" id="ap" onclick="approve()">${ICO.ok} Aprovar orçamento</button>`;
+ else if(st=='realizado')main=`<a class="btn wa full" href="https://wa.me/${LGWA}?text=${encodeURIComponent('Olá! Quero agendar uma nova higienização.')}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} Agendar de novo</a>`;
+ else main=`<a class="btn wa full" href="https://wa.me/${LGWA}?text=${encodeURIComponent(comb)}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} ${st=='aprovado'?'Falar sobre o serviço':'Combinar o dia no WhatsApp'}</a>`;
+ let bar=document.querySelector('.bar');if(!bar){bar=document.createElement('div');bar.className='bar';document.body.appendChild(bar)}
+ bar.innerHTML=`<div class="in">${main}<button class="btn ghost" onclick="print()">${ICO.pdf} Baixar PDF</button><a class="btn ghost" style="text-decoration:none" href="https://wa.me/${LGWA}?text=${encodeURIComponent(duv)}" target="_blank" rel="noopener">${ICO.wa} Tirar dúvida</a></div>`;
+ document.title='Orçamento '+b.name.split(' ')[0]+' · LG Premium Hygiene';
 }
-function pickDay(d){pick=d;document.querySelectorAll('.dy').forEach(e=>e.classList.toggle('on',e.dataset.d==d));$('#ap').disabled=false}
-async function approve(){if(!pick)return;try{await updateDoc(doc(db,'orcamentos',Q),{status:'aprovado',date:pick,approvedAt:Date.now()});client()}catch(e){toast('Não consegui aprovar. Tente de novo.')}}
+function pickDay(d){pick=d;document.querySelectorAll('.dy').forEach(e=>e.classList.toggle('on',e.dataset.d==d));const a=$('#ap');if(a){a.disabled=false;a.innerHTML=ICO.ok+' Aprovar para '+fd(d).slice(0,5)}}
+async function approve(){if(!pick){const k=$('#pk');if(k)k.scrollIntoView({behavior:'smooth'});return toast('Escolha o dia primeiro.')}try{await updateDoc(doc(db,'orcamentos',Q),{status:'aprovado',date:pick,approvedAt:Date.now()});scrollTo(0,0);client();toast('Orçamento aprovado! Logo confirmamos pelo WhatsApp.')}catch(e){toast('Não consegui aprovar. Tente de novo.')}}
 /* ---------- painel do dono ---------- */
 function gate(){$('#nav').style.display='none';$('#app').innerHTML='<div class="c"><h2>Entrar no <i>painel</i></h2><input id="pw" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==\'Enter\')login()"><button class="btn" onclick="login()">Entrar</button></div>'}
 function login(){if($('#pw').value==C.pass){try{sessionStorage.setItem('lgok','1')}catch(e){}start()}else toast('Senha incorreta.')}
@@ -152,7 +250,7 @@ function vNovo(){
  const ps=priced();
  const ed=D.edit?`<div class="edt"><span>Editando o orçamento de ${esc(D.n||'cliente')}</span><button class="sm" onclick="cancelEdit()">Cancelar</button></div>`:'';
  const ex=D.extra.map((i,k)=>`<div class="r"><div><b>${esc(i.name)}</b><small>${i.qty}x ${R(i.price)} · fora da tabela atual</small></div><button class="sm del" onclick="D.extra.splice(${k},1);render()">Remover</button></div>`).join('');
- return `${ed}<div class="c"><h2>Cliente</h2><input id="cn" placeholder="Nome do cliente" value="${esc(D.n)}" oninput="D.n=this.value"><input id="ct" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" value="${esc(D.t)}" oninput="D.t=this.value" style="margin:0"></div>
+ return `${ed}<div class="c"><h2>Cliente</h2><input id="cn" placeholder="Nome do cliente" value="${esc(D.n)}" oninput="D.n=this.value"><input id="ct" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" value="${esc(D.t)}" oninput="D.t=this.value"><input id="ce" placeholder="Bairro / endereço (opcional)" value="${esc(D.e)}" oninput="D.e=this.value" style="margin:0"></div>
  <div class="c"><h2>Serviços</h2>${ps.length?ps.map(p=>{const e=eff(p),pr=e<Number(p.price);return `<div class="r"><div><b>${esc(p.name)}</b><small>${pr?`<s>${R(p.price)}</s> `:''}${R(e)}${pr?' · promoção':''}</small></div><div class="s"><button onclick="q(${p.id},-1)" aria-label="Menos">−</button><span id="q${p.id}">${D.q[p.id]||0}</span><button onclick="q(${p.id},1)" aria-label="Mais">+</button></div></div>`}).join(''):'<p class="m">Preencha os valores na aba Ajustes.</p>'}${ex}
  <div id="dbox">${dBox()}</div><div class="tot"><span>Total</span><b id="tot">${R(tot())}</b></div></div>
  <div class="c"><h2>Fotos do estofado</h2><input type="file" accept="image/*" multiple onchange="addPh(this.files);this.value=''" style="margin:0"><div class="ph" id="ph"></div></div>
@@ -174,15 +272,15 @@ async function send(andWa){
  if(!D.n.trim())return toast('Digite o nome do cliente.');
  if(D.t.replace(/\D/g,'').length<10)return toast('Digite o WhatsApp com DDD.');
  if(!items.length)return toast('Escolha pelo menos um serviço.');
- const f={name:D.n.trim(),phone:D.t,items,sub:sub(),pct:pct(),why:pct()?D.why.trim():'',total:tot(),photos:D.photos,o:D.o.trim()};
+ const f={name:D.n.trim(),phone:D.t,end:D.e.trim(),items,sub:sub(),pct:pct(),why:pct()?D.why.trim():'',total:tot(),photos:D.photos,o:D.o.trim()};
  let b;
  if(D.edit){const old=B.find(x=>x.id==D.edit)||{};b={...old,...f,id:D.edit,updated:Date.now()};try{await updateDoc(doc(db,'orcamentos',b.id),{...f,updated:b.updated})}catch(e){return toast('Não consegui salvar as alterações.')}toast('Alterações salvas.')}
- else{b={id:crypto.randomUUID(),...f,status:'pendente',created:Date.now()};try{await setDoc(doc(db,'orcamentos',b.id),b)}catch(e){return toast('Não consegui salvar o orçamento.')}}
+ else{b={id:crypto.randomUUID(),num:Math.max(B.length,...B.map(x=>x.num||0))+1,...f,status:'pendente',created:Date.now()};try{await setDoc(doc(db,'orcamentos',b.id),b)}catch(e){return toast('Não consegui salvar o orçamento.')}}
  if(andWa)wa(b);D=fresh();window.D=D;go('hist');
 }
 function edit(id){
  const b=B.find(x=>x.id==id);if(!b)return;
- D=fresh();D.edit=id;D.n=b.name;D.t=b.phone;D.o=b.o||'';D.photos=[...(b.photos||[])];
+ D=fresh();D.edit=id;D.n=b.name;D.t=b.phone;D.e=b.end||'';D.o=b.o||'';D.photos=[...(b.photos||[])];
  if(b.pct>0){D.disc=true;D.pct=b.pct;D.why=b.why||''}
  (b.items||[]).forEach(i=>{const p=C.prices.find(p=>p.name==i.name&&Number(p.price)>0);if(p)D.q[p.id]=(D.q[p.id]||0)+i.qty;else D.extra.push({...i})});
  window.D=D;go('novo');
