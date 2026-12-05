@@ -86,7 +86,7 @@ body.cli header{display:none}
 body.cli .w{padding-bottom:150px}
 .hero{background:radial-gradient(120% 90% at 85% 0%,#2C4670 0%,transparent 60%),linear-gradient(165deg,var(--navy2),var(--navy) 50%,var(--navy3));color:#EEEEEC;margin:0 calc(-1*max(16px,env(safe-area-inset-left)));padding:calc(18px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-left)) 26px;position:relative;overflow:hidden}
 .hero .top{display:flex;align-items:center;gap:10px;margin-bottom:22px}
-.hero .top img{width:46px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+.hero .top img{width:78px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .hero .top span{font-size:.7rem;letter-spacing:.16em;color:#B9C3CF;line-height:1.35}
 .hero h1{font:600 2rem/1.08 var(--serif);margin:0 0 10px;letter-spacing:-.015em;max-width:15ch}
 .hero h1 i{color:var(--silver)}
@@ -196,7 +196,9 @@ const thBtn=()=>{const t=getTheme();return `<button class="thm noprint" onclick=
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),Math.max(3000,m.length*65))}
 async function loadC(){try{const s=await getDoc(doc(db,'config','main'));if(s.exists())Object.assign(C,s.data())}catch(e){toast('Sem conexão com o banco de dados.')}if(!Array.isArray(C.slots))C.slots=[];if(!Array.isArray(C.blocked))C.blocked=[];if(!Array.isArray(C.cities)||!C.cities.length)C.cities=['Santa Inês','Santa Luzia']}
 async function saveC(){try{await setDoc(doc(db,'config','main'),C)}catch(e){toast('Não consegui salvar.')}}
-function head(sub){const l=C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo.png';
+const natal=()=>{const d=new Date(),m=d.getMonth(),dd=d.getDate();return m==11||(m==0&&dd<=6)};
+const LOGO=()=>natal()?'logo-natal.png':C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo.png';
+function head(sub){const l=LOGO();
  if(sub)return $('#hd').innerHTML=`<div class="hd"><img src="${l}" alt="LG Premium Hygiene"><div><h1>${sub}</h1><p>Higienização especializada</p></div>${thBtn()}</div>`;
  const h=new Date().getHours(),g=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite',dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
  $('#hd').innerHTML=`<div class="hd ph0"><img src="${l}" alt="LG Premium Hygiene"><div style="min-width:0"><p>${esc(dt)}</p><h1>${g}! <i>Bora</i> higienizar</h1></div>${thBtn()}</div><div class="hs" id="hs"></div>`;hstats()}
@@ -272,18 +274,18 @@ const INC=[
  ['Produtos que não agridem o tecido','<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#E6EAF0"/><path d="M12 28c0-10 6-16 17-17-1 11-7 17-17 17z" fill="#5C7189"/><path d="M12 28l9-9" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>']];
 /* ---------- PDF do orçamento (arquivo de verdade, baixa direto) ---------- */
 function loadJsPDF(){if(window.jspdf)return Promise.resolve(window.jspdf);return new Promise((ok,er)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf);s.onerror=er;document.head.appendChild(s)})}
-function imgData(src,w,h,bg){return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);const k=Math.min(w/im.width,h/im.height);x.drawImage(im,(w-im.width*k)/2,(h-im.height*k)/2,im.width*k,im.height*k);ok(c.toDataURL('image/jpeg',.9))};im.onerror=()=>ok(null);im.src=src})}
+function imgData(src,w,h,bg,png){return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}const k=Math.min(w/im.width,h/im.height);x.drawImage(im,(w-im.width*k)/2,(h-im.height*k)/2,im.width*k,im.height*k);ok(png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9))};im.onerror=()=>ok(null);im.src=src})}
 const pr=v=>'R$ '+(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 async function makePdf(b){
  const {jsPDF}=await loadJsPDF(),d=new jsPDF({unit:'mm',format:'a4'}),W=210,M=16,NAV=[22,35,58],SIL=[185,195,207],MU=[92,113,137],TX=[22,35,58];
- const logo=await imgData(C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo.png',300,280,'#16233A');
+ const logo=await imgData(LOGO(),420,394,null,true);
  const num=b.num?'Nº '+String(b.num).padStart(4,'0'):'',dt=b.created>1e9?new Date(b.created).toLocaleDateString('pt-BR'):fd(today());
  // topo marinho
- d.setFillColor(...NAV);d.rect(0,0,W,46,'F');if(logo)d.addImage(logo,'JPEG',M,8,31,29);
- d.setTextColor(255,255,255);d.setFont('times','bolditalic');d.setFontSize(22);d.text('Orçamento de higienização',W-M,20,{align:'right'});
- d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(...SIL);d.text([num,dt].filter(Boolean).join('  ·  '),W-M,28,{align:'right'});
- d.text('LG PREMIUM HYGIENE  ·  SANTA INÊS  ·  SANTA LUZIA',W-M,35,{align:'right'});
- let y=58;
+ d.setFillColor(...NAV);d.rect(0,0,W,50,'F');d.setFillColor(31,50,82);d.lines([[80,0],[-16,50],[-64,0]],0,0,[1,1],'F',true);d.setDrawColor(...SIL);d.setLineWidth(.35);d.line(80,0,64,50);d.setLineWidth(.15);d.line(84,0,68,50);d.setLineWidth(.6);d.line(0,50,W,50);if(logo)d.addImage(logo,'PNG',M-2,5,42,39.4);
+ d.setTextColor(255,255,255);d.setFont('times','bolditalic');d.setFontSize(22);d.text('Orçamento de higienização',W-M,21,{align:'right'});
+ d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(...SIL);d.text([num,dt].filter(Boolean).join('  ·  '),W-M,29.5,{align:'right'});
+ d.text('HIGIENIZAÇÃO DE ESTOFADOS  ·  SANTA INÊS  ·  SANTA LUZIA',W-M,37,{align:'right'});
+ let y=61;
  // cliente
  const lab=(t,x,yy)=>{d.setFont('helvetica','bold');d.setFontSize(7.5);d.setTextColor(...MU);d.text(t.toUpperCase(),x,yy)};
  lab('Cliente',M,y);lab('Endereço',80,y);lab('Situação',150,y);y+=5.5;
@@ -340,9 +342,9 @@ async function client(){
  const eco=saved(b),nItems=(b.items||[]).reduce((a,i)=>a+i.qty,0);
  const num=b.num?'Nº '+String(b.num).padStart(4,'0')+' · ':'';
  const cdate=b.created>1e9?new Date(b.created).toLocaleDateString('pt-BR'):'';
- const logo=C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo.png';
+ const logo=LOGO();
  const spk='<svg class="spk" viewBox="0 0 92 92" aria-hidden="true"><path d="M60 8l5 15 15 5-15 5-5 15-5-15-15-5 15-5z" fill="#D7DCE3" opacity=".9"/><path d="M28 44l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#D7DCE3" opacity=".55"/><path d="M74 58l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#D7DCE3" opacity=".7"/></svg>';
- const hero=`<div class="hero">${spk}<div class="top"><img src="${logo}" alt="LG Premium Hygiene"><span>LG PREMIUM HYGIENE<br>SANTA INÊS · SANTA LUZIA</span>${thBtn()}</div><h1>${first}, aqui está o seu <i>orçamento</i></h1><p class="meta">${num}${cdate?`<b>${cdate}</b> · `:''}${nItems} ${nItems==1?'item':'itens'} para higienizar</p></div>`;
+ const hero=`<div class="hero">${spk}<div class="top"><img src="${logo}" alt="LG Premium Hygiene"><span>SANTA INÊS<br>SANTA LUZIA</span>${thBtn()}</div><h1>${first}, aqui está o seu <i>orçamento</i></h1><p class="meta">${num}${cdate?`<b>${cdate}</b> · `:''}${nItems} ${nItems==1?'item':'itens'} para higienizar</p></div>`;
  const stx={pendente:['wait','Aguardando sua aprovação','Escolha o dia logo abaixo e aprove em 1 toque.'],aprovado:['ok','Orçamento aprovado'+(b.date?' · serviço em '+fd(b.date):''),'Está tudo certo! Qualquer dúvida, é só chamar no WhatsApp.'],realizado:['ok','Serviço realizado em '+fd(b.doneAt||b.date),'Obrigado pela confiança! A próxima higienização é recomendada em 6 meses.'],perdido:['wait','Orçamento encerrado','Quer um novo? É só chamar no WhatsApp.']}[st];
  const canRS=st=='aprovado'&&b.date&&b.date>today();
  const stCard=`<div class="st ${st=='aprovado'||st=='realizado'?'ok':''}"><div class="ic">${ICO[stx[0]]}</div><div style="flex:1;min-width:0"><b>${stx[1]}</b><small>${stx[2]}</small>${canRS?`<button class="sm noprint" style="margin-top:8px" onclick="toggleRS()">${RS?'Manter a data atual':'Precisa mudar a data?'}</button>`:''}</div></div>`;
