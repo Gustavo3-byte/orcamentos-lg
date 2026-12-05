@@ -46,10 +46,10 @@ function cadeira(){const g=new THREE.Group(),S=fab(C.seat),Bk=fab(C.back);
 function quilt(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle='#8a8a8a';g.fillRect(0,0,512,512);
  g.strokeStyle='#5a5a5a';g.lineWidth=3;for(let i=-512;i<1024;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i+512,512);g.stroke();g.beginPath();g.moveTo(i,512);g.lineTo(i+512,0);g.stroke()}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2.6);return t}
-function colchao(){const g=new THREE.Group();const top=new THREE.MeshStandardMaterial({color:'#F1EEE8',roughness:.95,bumpMap:quilt(),bumpScale:2.2});
- const side=fab('#E4DED4');const m=new THREE.Mesh(new RoundedBoxGeometry(1.4,.3,1.9,8,.08),[side,side,top,side,side,side]);m.position.y=.17;m.castShadow=m.receiveShadow=true;g.add(m);
- const band=rb(1.41,.05,1.91,.02,new THREE.MeshStandardMaterial({color:'#5C7189',roughness:.7}),0,.06,0);g.add(band);
- const base=rb(1.38,.04,1.88,.02,new THREE.MeshStandardMaterial({color:'#d9d2c6',roughness:.9}),0,.02,0);g.add(base);return g}
+function colchao(W=1.38,L=1.88){const g=new THREE.Group();const q=quilt();q.repeat.set(W*1.45,L*1.4);const top=new THREE.MeshStandardMaterial({color:'#F1EEE8',roughness:.95,bumpMap:q,bumpScale:2.2});
+ const side=fab('#E4DED4');const m=new THREE.Mesh(new RoundedBoxGeometry(W,.3,L,8,.08),[side,side,top,side,side,side]);m.position.y=.17;m.castShadow=m.receiveShadow=true;g.add(m);
+ g.add(rb(W+.01,.05,L+.01,.02,new THREE.MeshStandardMaterial({color:'#5C7189',roughness:.7}),0,.06,0));
+ g.add(rb(W-.02,.04,L-.02,.02,new THREE.MeshStandardMaterial({color:'#d9d2c6',roughness:.9}),0,.02,0));return g}
 function almofada(){const geo=new THREE.SphereGeometry(1,64,48),p=geo.attributes.position;
  for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const sx=Math.sign(x)*Math.abs(x)**.35,sy=Math.sign(y)*Math.abs(y)**.35;p.setXYZ(i,sx*.5,sy*.5,z*.16*(1-.35*Math.max(Math.abs(sx),Math.abs(sy))**4))}
  geo.computeVertexNormals();const m=new THREE.Mesh(geo,fab('#CFC4B6'));m.castShadow=true;m.receiveShadow=true;const g=new THREE.Group();m.position.set(-.18,.47,-.1);m.rotation.set(-.28,.35,.06);g.add(m);
@@ -60,20 +60,23 @@ function tapete(){const c=document.createElement('canvas');c.width=1024;c.height
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const top=new THREE.MeshStandardMaterial({map:t,roughness:1,bumpMap:WV,bumpScale:1.2});const s=fab('#A3998E');
  const m=new THREE.Mesh(new RoundedBoxGeometry(2,.03,1.4,2,.012),[s,s,top,s,s,s]);m.position.y=.015;m.receiveShadow=true;m.castShadow=true;const g=new THREE.Group();g.add(m);
  for(let i=0;i<24;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.07,6),s);f.rotation.z=Math.PI/2;f.position.set(-1.04,.01,-.66+i*1.32/23);g.add(f);const f2=f.clone();f2.position.x=1.04;g.add(f2)}return g}
-function cama(){const g=new THREE.Group(),F=fab(C.frame),Hd=fab(C.back);
- g.add(rb(1.5,.3,2,.05,F,0,.2,0));g.add(rb(1.6,1.0,.14,.07,Hd,0,.62,-1.03));
- const top=new THREE.MeshStandardMaterial({color:'#F1EEE8',roughness:.95,bumpMap:quilt(),bumpScale:2});const side=fab('#E4DED4');
- const m=new THREE.Mesh(new RoundedBoxGeometry(1.42,.24,1.92,6,.07),[side,side,top,side,side,side]);m.position.set(0,.47,.02);m.castShadow=m.receiveShadow=true;g.add(m);
- g.add(rb(.55,.14,.34,.07,fab('#FBF9F5'),-.34,.66,-.72,-.3));g.add(rb(.55,.14,.34,.07,fab('#FBF9F5'),.34,.66,-.72,-.3));
- g.add(rb(1.46,.06,.7,.03,fab('#5C7189'),0,.61,.6));[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>g.add(leg(a*.68,b*.92,.06)));return g}
-const MODELS={sofa2:()=>sofa(2),sofa3:()=>sofa(3),retratil:()=>sofa(3,{deep:.45}),canto:()=>sofa(3,{chaise:true}),poltrona,cadeira,colchao,almofada,tapete,cama};
-window.render=(name,yaw=-0.55,elev=.42)=>{
+function cama(W=1.38,L=1.88){const g=new THREE.Group(),F=fab(C.frame),Hd=fab(C.back);
+ g.add(rb(W+.08,.3,L+.1,.05,F,0,.2,0));g.add(rb(W+.18,1.0,.14,.07,Hd,0,.62,-L/2-.08));
+ const q=quilt();q.repeat.set(W*1.45,L*1.4);const top=new THREE.MeshStandardMaterial({color:'#F1EEE8',roughness:.95,bumpMap:q,bumpScale:2});const side=fab('#E4DED4');
+ const m=new THREE.Mesh(new RoundedBoxGeometry(W,.24,L,6,.07),[side,side,top,side,side,side]);m.position.set(0,.47,.02);m.castShadow=m.receiveShadow=true;g.add(m);
+ const np=W<1?1:2,pw=Math.min(.6,(W-.16)/np-.04);for(let i=0;i<np;i++){const x=np==1?0:(i?1:-1)*(pw/2+.03);g.add(rb(pw,.14,.34,.07,fab('#FBF9F5'),x,.66,-L/2+.24,-.3))}
+ g.add(rb(W+.04,.06,.7,.03,fab('#5C7189'),0,.61,L/2-.36));[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>g.add(leg(a*(W/2-.02),b*(L/2-.02),.06)));return g}
+const SZ={solteiro:[.88,1.88],casal:[1.38,1.88],queen:[1.58,1.98],king:[1.93,2.03]};
+const MODELS={poltrona,cadeira,almofada,tapete};
+for(let n=2;n<=6;n++){MODELS['sofa'+n]=()=>sofa(n);MODELS['retratil'+n]=()=>sofa(n,{deep:.45});if(n>=3)MODELS['canto'+n]=()=>sofa(n-1,{chaise:true})}
+for(const k in SZ){MODELS['colchao-'+k]=()=>colchao(...SZ[k]);MODELS['cama-'+k]=()=>cama(...SZ[k])}
+window.render=(name,ref,yaw=-0.55,elev=.42)=>{
  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight('#ffffff','#b8b0a6',1.1));
  const k=new THREE.DirectionalLight('#fff6ea',2.4);k.position.set(-2.5,5,3.5);k.castShadow=true;k.shadow.mapSize.set(2048,2048);k.shadow.radius=10;k.shadow.bias=-.0004;const S=k.shadow.camera;S.left=S.bottom=-4;S.right=S.top=4;sc.add(k);
  const f=new THREE.DirectionalLight('#dfe7f2',.7);f.position.set(3,2,2);sc.add(f);
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.ShadowMaterial({opacity:.22}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
  const o=MODELS[name]();sc.add(o);
- const box=new THREE.Box3().setFromObject(o),c=box.getCenter(new THREE.Vector3()),sp=box.getBoundingSphere(new THREE.Sphere());
+ const ro=ref?MODELS[ref]():o;const box=new THREE.Box3().setFromObject(ro),c=box.getCenter(new THREE.Vector3()),sp=box.getBoundingSphere(new THREE.Sphere());
  const cam=new THREE.PerspectiveCamera(26,W/H,.1,100),dist=sp.radius/Math.sin(THREE.MathUtils.degToRad(26/2))*1.0;
  cam.position.set(c.x+dist*Math.sin(yaw)*Math.cos(elev),c.y+dist*Math.sin(elev),c.z+dist*Math.cos(yaw)*Math.cos(elev));cam.lookAt(c.x,c.y-.03,c.z);
  R.render(sc,cam);return R.domElement.toDataURL('image/png')};

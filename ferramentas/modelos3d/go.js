@@ -3,5 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
 await p.route('http://r/**',r=>r.fulfill({path:path.join(__dirname,new URL(r.request().url()).pathname)}));
 await p.goto('http://r/scene.html');await p.waitForFunction(()=>window.ready,null,{timeout:30000});
 fs.mkdirSync('out',{recursive:true});
-for(const n of ['sofa2','sofa3','retratil','canto','poltrona','cadeira','colchao','almofada','tapete','cama']){const u=await p.evaluate(n=>render(n),n);fs.writeFileSync('out/'+n+'.png',Buffer.from(u.split(',')[1],'base64'))}
+const L=[['poltrona'],['cadeira'],['almofada'],['tapete']];for(let n=2;n<=6;n++){L.push(['sofa'+n]);L.push(['retratil'+n]);if(n>=3)L.push(['canto'+n])}
+for(const k of ['solteiro','casal','queen','king']){L.push(['colchao-'+k,'colchao-king']);L.push(['cama-'+k,'cama-king'])}
+for(const [n,ref] of L){const u=await p.evaluate(([n,ref])=>render(n,ref),[n,ref]);fs.writeFileSync('out/'+n+'.png',Buffer.from(u.split(',')[1],'base64'))}
 console.log('ERRS',errs);await b.close()})();
