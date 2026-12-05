@@ -175,7 +175,7 @@ const DEF=[{id:1,name:'Sofá retrátil 2 lugares',price:250},{id:2,name:'Sofá r
 const ST={pendente:'Aguardando',aprovado:'Aprovado',realizado:'Realizado',perdido:'Perdido'};
 const fresh=()=>({q:{},extra:[],photos:[],n:'',t:'',cid:'',e:'',o:'',disc:false,pct:'',why:'',edit:null});
 let C={prices:DEF,slots:[],blocked:[],cities:['Santa Inês','Santa Luzia'],pass:'12345',logo:''},B=[],tab='novo',D=fresh(),delId=null,pick='',flt='todos',fcid='todas',act=null,calM=0;
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3000)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),Math.max(3000,m.length*65))}
 async function loadC(){try{const s=await getDoc(doc(db,'config','main'));if(s.exists())Object.assign(C,s.data())}catch(e){toast('Sem conexão com o banco de dados.')}if(!Array.isArray(C.slots))C.slots=[];if(!Array.isArray(C.blocked))C.blocked=[];if(!Array.isArray(C.cities)||!C.cities.length)C.cities=['Santa Inês','Santa Luzia']}
 async function saveC(){try{await setDoc(doc(db,'config','main'),C)}catch(e){toast('Não consegui salvar.')}}
 function head(sub){const l=C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo.png';
@@ -198,18 +198,26 @@ function hol(y){if(HC[y])return HC[y];const H={},F={'01-01':'Confraternização 
  mv.forEach(([n,t])=>{const d=new Date(e);d.setDate(d.getDate()+n);H[iso(d)]=t});return HC[y]=H}
 const holName=d=>hol(+d.slice(0,4))[d]||'';
 const tomorrow=()=>{const d=new Date(today()+'T12:00');d.setDate(d.getDate()+1);return iso(d)};
-function dayOk(d){const w=new Date(d+'T12:00').getDay();return d>=tomorrow()&&w>0&&w<6&&!holName(d)&&!(C.blocked||[]).includes(d)}
+/* agenda: no máximo 2 serviços por dia, todos da mesma cidade */
+const MAXDIA=2;let AG={},CLICITY='';
+const cityKey=c=>(c||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function agOk(d,city){const x=AG[d];if(!x||!x.n)return true;if(x.n>=MAXDIA)return false;return !!cityKey(city)&&cityKey(x.city)==cityKey(city)}
+function calcAgenda(){const t=today(),A={};B.forEach(b=>{if(b.status=='aprovado'&&b.date&&b.date>=t){const x=A[b.date]||(A[b.date]={city:b.city||'',n:0});x.n++;if(!x.city&&b.city)x.city=b.city}});return A}
+let agLast='';
+async function syncAgenda(){const A=calcAgenda(),j=JSON.stringify(A);if(j==agLast)return;agLast=j;try{await setDoc(doc(db,'config','agenda'),{days:A,at:Date.now()})}catch(e){agLast=''}}
+async function loadAgenda(){try{const s=await getDoc(doc(db,'config','agenda'));AG=s.exists()&&s.data().days||{}}catch(e){AG={}}}
+function dayOk(d){const w=new Date(d+'T12:00').getDay();return d>=tomorrow()&&w>0&&w<6&&!holName(d)&&!(C.blocked||[]).includes(d)&&agOk(d,CLICITY)}
 function drawCal(){
  const el=$('#cal');if(!el)return;const t=new Date(today()+'T12:00'),m=new Date(t.getFullYear(),t.getMonth()+calM,1),y=m.getFullYear(),mo=m.getMonth();
  const nm=m.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),first=m.getDay(),days=new Date(y,mo+1,0).getDate();
  let g='';for(let i=0;i<first;i++)g+='<span></span>';
  const hs=[];
- for(let d=1;d<=days;d++){const k=iso(new Date(y,mo,d)),w=(first+d-1)%7,h=holName(k),ok=dayOk(k),bl=(C.blocked||[]).includes(k);
+ for(let d=1;d<=days;d++){const k=iso(new Date(y,mo,d)),w=(first+d-1)%7,h=holName(k),ok=dayOk(k),bl=(C.blocked||[]).includes(k)||!agOk(k,CLICITY);
   if(h&&w>0&&w<6)hs.push(`${String(d).padStart(2,'0')}/${String(mo+1).padStart(2,'0')} ${h}`);
   g+=ok?`<button class="cd${pick==k?' on':''}" data-d="${k}" onclick="pickDay('${k}')" aria-label="${fd(k)}">${d}</button>`:`<span class="cd off${w==0||w==6?' we':''}${h?' hol':''}${bl&&!h?' blk':''}" title="${h||(bl?'Sem atendimento':'')}">${d}</span>`}
  el.innerHTML=`<div class="calh"><button class="sm" onclick="calGo(-1)" ${calM<=0?'disabled':''} aria-label="Mês anterior">‹</button><b>${nm.charAt(0).toUpperCase()+nm.slice(1)}</b><button class="sm" onclick="calGo(1)" ${calM>=2?'disabled':''} aria-label="Próximo mês">›</button></div>
  <div class="calg"><i>D</i><i>S</i><i>T</i><i>Q</i><i>Q</i><i>S</i><i>S</i>${g}</div>
- <p class="m" style="font-size:.78rem;margin-top:8px">Atendemos de segunda a sexta, exceto feriados.${hs.length?' Feriados no mês: '+hs.join(' · ')+'.':''}</p>`}
+ <p class="m" style="font-size:.78rem;margin-top:8px">Atendemos de segunda a sexta, exceto feriados. Dias riscados já estão com a agenda cheia.${hs.length?' Feriados no mês: '+hs.join(' · ')+'.':''}</p>`}
 function calGo(n){calM=Math.max(0,Math.min(2,calM+n));drawCal()}
 /* ---------- página do cliente ---------- */
 const LGWA='5598984756931';
@@ -242,7 +250,8 @@ async function client(){
  document.body.classList.add('cli');$('#nav').style.display='none';
  let s;try{s=await getDoc(doc(db,'orcamentos',Q))}catch(e){}
  if(!s||!s.exists())return $('#app').innerHTML=`<div class="hero"><div class="top"><img src="logo.png" alt=""><span>LG PREMIUM HYGIENE</span></div><h1>Orçamento não <i>encontrado</i></h1><p class="meta">Peça um novo link pelo WhatsApp.</p></div>`;
- const b=s.data(),st=b.status||'pendente',first=esc(b.name.split(' ')[0]);
+ const b=s.data();CLICITY=b.city||'';await loadAgenda();
+ const st=b.status||'pendente',first=esc(b.name.split(' ')[0]);
  let dono=false;try{dono=localStorage.getItem('lgdono')=='1'||sessionStorage.getItem('lgok')=='1'}catch(e){}
  if(!dono&&!client.seen){client.seen=1;const now=Date.now();updateDoc(doc(db,'orcamentos',Q),{viewedAt:b.viewedAt||now,lastView:now,views:(b.views||0)+1}).catch(()=>{})}
  const eco=saved(b),nItems=(b.items||[]).reduce((a,i)=>a+i.qty,0);
@@ -278,11 +287,14 @@ async function client(){
  document.title='Orçamento '+b.name.split(' ')[0]+' · LG Premium Hygiene';
 }
 function pickDay(d){pick=d;document.querySelectorAll('.cd[data-d]').forEach(e=>e.classList.toggle('on',e.dataset.d==d));const a=$('#ap');if(a){a.disabled=false;a.innerHTML=ICO.ok+' Aprovar para '+fd(d).slice(0,5)}}
-async function approve(){if(!pick){const k=$('#pk');if(k)k.scrollIntoView({behavior:'smooth'});return toast('Escolha o dia primeiro.')}try{await updateDoc(doc(db,'orcamentos',Q),{status:'aprovado',date:pick,approvedAt:Date.now()});scrollTo(0,0);client();toast('Orçamento aprovado! Logo confirmamos pelo WhatsApp.')}catch(e){toast('Não consegui aprovar. Tente de novo.')}}
+async function approve(){if(!pick){const k=$('#pk');if(k)k.scrollIntoView({behavior:'smooth'});return toast('Escolha o dia primeiro.')}
+ await loadAgenda();if(!agOk(pick,CLICITY)){pick='';drawCal();const a=$('#ap');if(a)a.innerHTML=ICO.ok+' Aprovar orçamento';return toast('Esse dia acabou de lotar. Escolha outra data, por favor.')}
+ try{await updateDoc(doc(db,'orcamentos',Q),{status:'aprovado',date:pick,approvedAt:Date.now()});
+ const x=AG[pick]||{city:CLICITY,n:0};setDoc(doc(db,'config','agenda'),{days:{...AG,[pick]:{city:x.city||CLICITY,n:x.n+1}},at:Date.now()}).catch(()=>{});scrollTo(0,0);client();toast('Orçamento aprovado! Logo confirmamos pelo WhatsApp.')}catch(e){toast('Não consegui aprovar. Tente de novo.')}}
 /* ---------- painel do dono ---------- */
 function gate(){$('#nav').style.display='none';$('#app').innerHTML='<div class="c"><h2>Entrar no <i>painel</i></h2><input id="pw" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==\'Enter\')login()"><button class="btn" onclick="login()">Entrar</button></div>'}
 function login(){if($('#pw').value==C.pass){try{sessionStorage.setItem('lgok','1');localStorage.setItem('lgdono','1')}catch(e){}start()}else toast('Senha incorreta.')}
-function start(){$('#nav').style.display='';let first=true;onSnapshot(collection(db,'orcamentos'),s=>{const old={};B.forEach(b=>old[b.id]=b);B=s.docs.map(d=>d.data()).sort((a,b)=>b.created-a.created);
+function start(){$('#nav').style.display='';let first=true;onSnapshot(collection(db,'orcamentos'),s=>{const old={};B.forEach(b=>old[b.id]=b);B=s.docs.map(d=>d.data()).sort((a,b)=>b.created-a.created);syncAgenda();
  if(!first)B.forEach(b=>{const o=old[b.id];if(o&&(b.lastView||0)>(o.lastView||0))toast(b.name.split(' ')[0]+' abriu o orçamento agora.');if(o&&b.status=='aprovado'&&o.status!='aprovado'&&b.approvedAt>Date.now()-6e4)toast(b.name.split(' ')[0]+' aprovou para '+fd(b.date)+'!')});first=false;if(tab!='novo'&&!act)render();else navBar()},()=>toast('Erro ao ler os orçamentos.'));render()}
 function go(t){tab=t;delId=null;act=null;render();scrollTo(0,0)}
 /* retornos: realizados, 6 meses depois */
@@ -394,10 +406,13 @@ function goF(f){flt=f;fcid='todas';go('hist')}
 function ask(id,k){act={id,k};delId=null;render()}
 async function setSt(id,s){
  const u={status:s};
- if(s=='aprovado'){const d=$('#ad')&&$('#ad').value;if(!d)return toast('Escolha a data.');u.date=d;u.approvedAt=Date.now()}
+ let warn='';
+ if(s=='aprovado'){const d=$('#ad')&&$('#ad').value;if(!d)return toast('Escolha a data.');u.date=d;u.approvedAt=Date.now();
+  const me=B.find(x=>x.id==id)||{},oth=B.filter(x=>x.id!=id&&x.status=='aprovado'&&x.date==d);
+  if(oth.length>=MAXDIA)warn=` Atenção: ${fd(d)} já tinha ${oth.length} serviços.`;else if(oth.some(x=>cityKey(x.city)!=cityKey(me.city)))warn=` Atenção: ${fd(d)} já tem serviço em ${oth.map(x=>x.city||'outra cidade')[0]}.`}
  if(s=='realizado'){const d=$('#ad')&&$('#ad').value;if(!d)return toast('Escolha a data.');u.doneAt=d;u.lembrado=false}
  act=null;
- try{await updateDoc(doc(db,'orcamentos',id),u);toast(s=='realizado'?'Pronto! O retorno de 6 meses entrou na aba Retornos.':'Status atualizado.')}catch(e){toast('Não consegui atualizar.')}
+ try{await updateDoc(doc(db,'orcamentos',id),u);toast(s=='realizado'?'Pronto! O retorno de 6 meses entrou na aba Retornos.':'Status atualizado.'+warn)}catch(e){toast('Não consegui atualizar.')}
  render();
 }
 function resend(id){const b=B.find(x=>x.id==id);if(b)wa(b)}
