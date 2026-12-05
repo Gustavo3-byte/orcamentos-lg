@@ -133,6 +133,7 @@ body.cli .w{padding-bottom:150px}
 .cd{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font:600 .92rem var(--sans);border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;padding:0;min-width:0}
 .cd.on{background:var(--ac);color:var(--acTx);border-color:var(--ac)}
 .cd.off{border-color:transparent;background:none;color:var(--mu);opacity:.45;cursor:default;font-weight:400}
+.cd.cur{border:2px dashed var(--okTx);color:var(--okTx);opacity:1;background:var(--okBg);cursor:default}
 .cd.hol,.cd.blk{opacity:.75;text-decoration:line-through;color:var(--er)}
 .adr{margin:2px 0 4px;font-size:.84rem;color:var(--tx)}.adr a{color:var(--mu);font-weight:600;margin-left:4px}
 .hd.ph0{position:relative}.hd.ph0 p{text-transform:none;letter-spacing:.02em;font-size:.82rem;margin:0 0 3px}.hd.ph0 p::first-letter{text-transform:uppercase}
@@ -174,7 +175,7 @@ const dayDiff=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e
 const Q=new URLSearchParams(location.search).get('o');
 const DEF=[{id:1,name:'Sofá retrátil 2 lugares',price:250},{id:2,name:'Sofá retrátil 3 lugares',price:''},{id:3,name:'Sofá de canto',price:''},{id:4,name:'Colchão solteiro',price:''},{id:5,name:'Colchão casal',price:''},{id:6,name:'Poltrona',price:''}];
 const ST={pendente:'Aguardando',aprovado:'Aprovado',realizado:'Realizado',perdido:'Perdido'};
-const fresh=()=>({q:{},extra:[],photos:[],n:'',t:'',cid:'',e:'',o:'',disc:false,pct:'',why:'',edit:null});
+const fresh=()=>({q:{},extra:[],photos:[],n:'',t:'',cid:'',e:'',o:'',disc:false,pct:'',why:'',edit:null,date:'',st:''});
 let C={prices:DEF,slots:[],blocked:[],cities:['Santa Inês','Santa Luzia'],pass:'12345',logo:''},B=[],tab='novo',D=fresh(),delId=null,pick='',flt='todos',fcid='todas',act=null,calM=0;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),Math.max(3000,m.length*65))}
 async function loadC(){try{const s=await getDoc(doc(db,'config','main'));if(s.exists())Object.assign(C,s.data())}catch(e){toast('Sem conexão com o banco de dados.')}if(!Array.isArray(C.slots))C.slots=[];if(!Array.isArray(C.blocked))C.blocked=[];if(!Array.isArray(C.cities)||!C.cities.length)C.cities=['Santa Inês','Santa Luzia']}
@@ -200,22 +201,22 @@ function hol(y){if(HC[y])return HC[y];const H={},F={'01-01':'Confraternização 
 const holName=d=>hol(+d.slice(0,4))[d]||'';
 const tomorrow=()=>{const d=new Date(today()+'T12:00');d.setDate(d.getDate()+1);return iso(d)};
 /* agenda: no máximo 2 serviços por dia, todos da mesma cidade */
-const MAXDIA=2;let AG={},CLICITY='';
+const MAXDIA=2;let AG={},CLICITY='',CURD='',RS=false,CB=null;
 const cityKey=c=>(c||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 function agOk(d,city){const x=AG[d];if(!x||!x.n)return true;if(x.n>=MAXDIA)return false;return !!cityKey(city)&&cityKey(x.city)==cityKey(city)}
 function calcAgenda(){const t=today(),A={};B.forEach(b=>{if(b.status=='aprovado'&&b.date&&b.date>=t){const x=A[b.date]||(A[b.date]={city:b.city||'',n:0});x.n++;if(!x.city&&b.city)x.city=b.city}});return A}
 let agLast='';
 async function syncAgenda(){const A=calcAgenda(),j=JSON.stringify(A);if(j==agLast)return;agLast=j;try{await setDoc(doc(db,'config','agenda'),{days:A,at:Date.now()})}catch(e){agLast=''}}
 async function loadAgenda(){try{const s=await getDoc(doc(db,'config','agenda'));AG=s.exists()&&s.data().days||{}}catch(e){AG={}}}
-function dayOk(d){const w=new Date(d+'T12:00').getDay();return d>=tomorrow()&&w>0&&w<6&&!holName(d)&&!(C.blocked||[]).includes(d)&&agOk(d,CLICITY)}
+function dayOk(d){const w=new Date(d+'T12:00').getDay();return d!=CURD&&d>=tomorrow()&&w>0&&w<6&&!holName(d)&&!(C.blocked||[]).includes(d)&&agOk(d,CLICITY)}
 function drawCal(){
  const el=$('#cal');if(!el)return;const t=new Date(today()+'T12:00'),m=new Date(t.getFullYear(),t.getMonth()+calM,1),y=m.getFullYear(),mo=m.getMonth();
  const nm=m.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),first=m.getDay(),days=new Date(y,mo+1,0).getDate();
  let g='';for(let i=0;i<first;i++)g+='<span></span>';
  const hs=[];
- for(let d=1;d<=days;d++){const k=iso(new Date(y,mo,d)),w=(first+d-1)%7,h=holName(k),ok=dayOk(k),bl=(C.blocked||[]).includes(k)||!agOk(k,CLICITY);
+ for(let d=1;d<=days;d++){const k=iso(new Date(y,mo,d)),w=(first+d-1)%7,h=holName(k),ok=dayOk(k),bl=(C.blocked||[]).includes(k)||!agOk(k,CLICITY),cu=k==CURD;
   if(h&&w>0&&w<6)hs.push(`${String(d).padStart(2,'0')}/${String(mo+1).padStart(2,'0')} ${h}`);
-  g+=ok?`<button class="cd${pick==k?' on':''}" data-d="${k}" onclick="pickDay('${k}')" aria-label="${fd(k)}">${d}</button>`:`<span class="cd off${w==0||w==6?' we':''}${h?' hol':''}${bl&&!h?' blk':''}" title="${h||(bl?'Sem atendimento':'')}">${d}</span>`}
+  g+=cu?`<span class="cd cur" title="Data atual">${d}</span>`:ok?`<button class="cd${pick==k?' on':''}" data-d="${k}" onclick="pickDay('${k}')" aria-label="${fd(k)}">${d}</button>`:`<span class="cd off${w==0||w==6?' we':''}${h?' hol':''}${bl&&!h?' blk':''}" title="${h||(bl?'Sem atendimento':'')}">${d}</span>`}
  el.innerHTML=`<div class="calh"><button class="sm" onclick="calGo(-1)" ${calM<=0?'disabled':''} aria-label="Mês anterior">‹</button><b>${nm.charAt(0).toUpperCase()+nm.slice(1)}</b><button class="sm" onclick="calGo(1)" ${calM>=2?'disabled':''} aria-label="Próximo mês">›</button></div>
  <div class="calg"><i>D</i><i>S</i><i>T</i><i>Q</i><i>Q</i><i>S</i><i>S</i>${g}</div>
  <p class="m" style="font-size:.78rem;margin-top:8px">Atendemos de segunda a sexta, exceto feriados. Dias riscados já estão com a agenda cheia.${hs.length?' Feriados no mês: '+hs.join(' · ')+'.':''}</p>`}
@@ -244,7 +245,7 @@ async function client(){
  document.body.classList.add('cli');$('#nav').style.display='none';
  let s;try{s=await getDoc(doc(db,'orcamentos',Q))}catch(e){}
  if(!s||!s.exists())return $('#app').innerHTML=`<div class="hero"><div class="top"><img src="logo.png" alt=""><span>LG PREMIUM HYGIENE</span></div><h1>Orçamento não <i>encontrado</i></h1><p class="meta">Peça um novo link pelo WhatsApp.</p></div>`;
- const b=s.data();CLICITY=b.city||'';await loadAgenda();
+ const b=s.data();CB=b;CLICITY=b.city||'';CURD=b.status=='aprovado'?b.date||'':'';await loadAgenda();
  const st=b.status||'pendente',first=esc(b.name.split(' ')[0]);
  let dono=false;try{dono=localStorage.getItem('lgdono')=='1'||sessionStorage.getItem('lgok')=='1'}catch(e){}
  if(!dono&&!client.seen){client.seen=1;const now=Date.now();updateDoc(doc(db,'orcamentos',Q),{viewedAt:b.viewedAt||now,lastView:now,views:(b.views||0)+1}).catch(()=>{})}
@@ -255,7 +256,8 @@ async function client(){
  const spk='<svg class="spk" viewBox="0 0 92 92" aria-hidden="true"><path d="M60 8l5 15 15 5-15 5-5 15-5-15-15-5 15-5z" fill="#D7DCE3" opacity=".9"/><path d="M28 44l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#D7DCE3" opacity=".55"/><path d="M74 58l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#D7DCE3" opacity=".7"/></svg>';
  const hero=`<div class="hero">${spk}<div class="top"><img src="${logo}" alt="LG Premium Hygiene"><span>LG PREMIUM HYGIENE<br>SANTA INÊS · SANTA LUZIA</span></div><h1>${first}, aqui está o seu <i>orçamento</i></h1><p class="meta">${num}${cdate?`<b>${cdate}</b> · `:''}${nItems} ${nItems==1?'item':'itens'} para higienizar</p></div>`;
  const stx={pendente:['wait','Aguardando sua aprovação','Escolha o dia logo abaixo e aprove em 1 toque.'],aprovado:['ok','Orçamento aprovado'+(b.date?' · serviço em '+fd(b.date):''),'Está tudo certo! Qualquer dúvida, é só chamar no WhatsApp.'],realizado:['ok','Serviço realizado em '+fd(b.doneAt||b.date),'Obrigado pela confiança! A próxima higienização é recomendada em 6 meses.'],perdido:['wait','Orçamento encerrado','Quer um novo? É só chamar no WhatsApp.']}[st];
- const stCard=`<div class="st ${st=='aprovado'||st=='realizado'?'ok':''}"><div class="ic">${ICO[stx[0]]}</div><div><b>${stx[1]}</b><small>${stx[2]}</small></div></div>`;
+ const canRS=st=='aprovado'&&b.date&&b.date>today();
+ const stCard=`<div class="st ${st=='aprovado'||st=='realizado'?'ok':''}"><div class="ic">${ICO[stx[0]]}</div><div style="flex:1;min-width:0"><b>${stx[1]}</b><small>${stx[2]}</small>${canRS?`<button class="sm noprint" style="margin-top:8px" onclick="toggleRS()">${RS?'Manter a data atual':'Precisa mudar a data?'}</button>`:''}</div></div>`;
  const info=`<div class="c info"><div><p class="lbl">Cliente</p><b>${esc(b.name)}</b>${b.end?`<span>${esc(b.end)}</span>`:''}${b.city?`<span style="display:block">${esc(b.city)} · MA</span>`:''}</div><div><p class="lbl">Serviço</p><b>Higienização</b><span>Extração profunda</span></div></div>`;
  const its=`<div class="c"><p class="lbl">O que vai ser higienizado</p><div class="its">${(b.items||[]).map(i=>`<div class="it">${i.qty>1?`<span class="qt">${i.qty}x</span>`:''}${i.full>i.price?'<span class="pr">PROMO</span>':''}${artOf(i.name)}<b>${esc(i.name)}</b><small>${i.full>i.price?`<s>${R(i.full)}</s> `:''}${R(i.price)}${i.qty>1?' cada':''}</small></div>`).join('')}</div></div>`;
  const vals=`<div class="c vl"><p class="lbl">Valores</p>${b.items.map(line).join('')}${discLine(b)}</div>`;
@@ -268,28 +270,33 @@ async function client(){
  const stp=[['Você aprova o orçamento','Escolhendo o melhor dia aqui mesmo.'],['Confirmamos pelo WhatsApp','Horário e endereço combinados.'],['Higienização no local','Extração profunda: você vê a água suja saindo.'],['Secagem e cuidado','Em poucas horas, pronto para usar.']];
  const steps=`<div class="c"><p class="lbl">Como funciona</p><ol class="steps">${stp.map((x,i)=>`<li class="${i<k?'dn':i==k&&st!='perdido'?'cur':''}"><span class="n">${i<k?ICO.ok:i+1}</span><div><b>${x[0]}</b><small>${x[1]}</small></div></li>`).join('')}</ol></div>`;
  let pickBox='';
- if(st=='pendente'){const f=(()=>{let d=tomorrow();for(let n=0;n<120&&!dayOk(d);n++){const x=new Date(d+'T12:00');x.setDate(x.getDate()+1);d=iso(x)}return d})();const t=new Date(today()+'T12:00'),fd0=new Date(f+'T12:00');calM=Math.max(0,Math.min(2,(fd0.getFullYear()-t.getFullYear())*12+fd0.getMonth()-t.getMonth()));pickBox=`<div class="c noprint" id="pk"><h2>Escolha o <i>dia</i> do serviço</h2><div id="cal"></div></div>`}
+ const choosing=st=='pendente'||(canRS&&RS);
+ if(choosing){const f=(()=>{let d=tomorrow();for(let n=0;n<120&&!dayOk(d);n++){const x=new Date(d+'T12:00');x.setDate(x.getDate()+1);d=iso(x)}return d})();const t=new Date(today()+'T12:00'),fd0=new Date(f+'T12:00');calM=Math.max(0,Math.min(2,(fd0.getFullYear()-t.getFullYear())*12+fd0.getMonth()-t.getMonth()));pickBox=`<div class="c noprint" id="pk"><h2>${st=='aprovado'?'Escolha a <i>nova</i> data':'Escolha o <i>dia</i> do serviço'}</h2>${st=='aprovado'?`<p class="m" style="font-size:.85rem;margin-bottom:8px">Data atual: <b>${fd(b.date)}</b> (marcada no calendário).</p>`:''}<div id="cal"></div></div>`}
  $('#app').innerHTML=hero+stCard+info+its+vals+total+inc+ob+ph+steps+pickBox;drawCal();
  const duv=`Olá! Sou ${b.name.split(' ')[0]} e tenho uma dúvida sobre o meu orçamento de higienização (${R(b.total)}).`;
  const comb=`Olá! Sou ${b.name.split(' ')[0]}. Quero combinar o dia da higienização do meu orçamento de ${R(b.total)}.`;
  let main;
- if(st=='pendente')main=`<button class="btn wa full" id="ap" onclick="approve()">${ICO.ok} Aprovar orçamento</button>`;
+ if(choosing)main=`<button class="btn wa full" id="ap" onclick="approve()">${ICO.ok} ${st=='aprovado'?'Confirmar nova data':'Aprovar orçamento'}</button>`;
  else if(st=='realizado')main=`<a class="btn wa full" href="https://wa.me/${LGWA}?text=${encodeURIComponent('Olá! Quero agendar uma nova higienização.')}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} Agendar de novo</a>`;
  else main=`<a class="btn wa full" href="https://wa.me/${LGWA}?text=${encodeURIComponent(comb)}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} ${st=='aprovado'?'Falar sobre o serviço':'Combinar o dia no WhatsApp'}</a>`;
  let bar=document.querySelector('.bar');if(!bar){bar=document.createElement('div');bar.className='bar';document.body.appendChild(bar)}
  bar.innerHTML=`<div class="in">${main}<button class="btn ghost" onclick="print()">${ICO.pdf} Baixar PDF</button><a class="btn ghost" style="text-decoration:none" href="https://wa.me/${LGWA}?text=${encodeURIComponent(duv)}" target="_blank" rel="noopener">${ICO.wa} Tirar dúvida</a></div>`;
  document.title='Orçamento '+b.name.split(' ')[0]+' · LG Premium Hygiene';
 }
-function pickDay(d){pick=d;document.querySelectorAll('.cd[data-d]').forEach(e=>e.classList.toggle('on',e.dataset.d==d));const a=$('#ap');if(a){a.disabled=false;a.innerHTML=ICO.ok+' Aprovar para '+fd(d).slice(0,5)}}
+function pickDay(d){pick=d;document.querySelectorAll('.cd[data-d]').forEach(e=>e.classList.toggle('on',e.dataset.d==d));const a=$('#ap');if(a){a.disabled=false;a.innerHTML=ICO.ok+(RS?' Remarcar para ':' Aprovar para ')+fd(d).slice(0,5)}}
+function toggleRS(){RS=!RS;pick='';client().then(()=>{const k=$('#pk');if(k)k.scrollIntoView({behavior:'smooth'})})}
 async function approve(){if(!pick){const k=$('#pk');if(k)k.scrollIntoView({behavior:'smooth'});return toast('Escolha o dia primeiro.')}
  await loadAgenda();if(!agOk(pick,CLICITY)){pick='';drawCal();const a=$('#ap');if(a)a.innerHTML=ICO.ok+' Aprovar orçamento';return toast('Esse dia acabou de lotar. Escolha outra data, por favor.')}
- try{await updateDoc(doc(db,'orcamentos',Q),{status:'aprovado',date:pick,approvedAt:Date.now()});
- const x=AG[pick]||{city:CLICITY,n:0};setDoc(doc(db,'config','agenda'),{days:{...AG,[pick]:{city:x.city||CLICITY,n:x.n+1}},at:Date.now()}).catch(()=>{});scrollTo(0,0);client();toast('Orçamento aprovado! Logo confirmamos pelo WhatsApp.')}catch(e){toast('Não consegui aprovar. Tente de novo.')}}
+ const re=RS&&CB&&CB.status=='aprovado',old=re?CB.date:'';
+ try{await updateDoc(doc(db,'orcamentos',Q),re?{date:pick,prevDate:old,rescheduledAt:Date.now(),rescheduledBy:'cliente',reschedCount:(CB.reschedCount||0)+1}:{status:'aprovado',date:pick,approvedAt:Date.now()});
+ const days={...AG},x=days[pick]||{city:CLICITY,n:0};days[pick]={city:x.city||CLICITY,n:x.n+1};
+ if(re&&days[old]){const o={...days[old]};o.n--;if(o.n>0)days[old]=o;else delete days[old]}
+ setDoc(doc(db,'config','agenda'),{days,at:Date.now()}).catch(()=>{});const nd=pick;RS=false;pick='';scrollTo(0,0);client();toast(re?'Pronto! Nova data: '+fd(nd)+'. Avisaremos pelo WhatsApp se precisar.':'Orçamento aprovado! Logo confirmamos pelo WhatsApp.')}catch(e){toast('Não consegui aprovar. Tente de novo.')}}
 /* ---------- painel do dono ---------- */
 function gate(){$('#nav').style.display='none';$('#app').innerHTML='<div class="c"><h2>Entrar no <i>painel</i></h2><input id="pw" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==\'Enter\')login()"><button class="btn" onclick="login()">Entrar</button></div>'}
 function login(){if($('#pw').value==C.pass){try{sessionStorage.setItem('lgok','1');localStorage.setItem('lgdono','1')}catch(e){}start()}else toast('Senha incorreta.')}
 function start(){$('#nav').style.display='';let first=true;onSnapshot(collection(db,'orcamentos'),s=>{const old={};B.forEach(b=>old[b.id]=b);B=s.docs.map(d=>d.data()).sort((a,b)=>b.created-a.created);syncAgenda();
- if(!first)B.forEach(b=>{const o=old[b.id];if(o&&(b.lastView||0)>(o.lastView||0))toast(b.name.split(' ')[0]+' abriu o orçamento agora.');if(o&&b.status=='aprovado'&&o.status!='aprovado'&&b.approvedAt>Date.now()-6e4)toast(b.name.split(' ')[0]+' aprovou para '+fd(b.date)+'!')});first=false;if(tab!='novo'&&!act)render();else navBar()},()=>toast('Erro ao ler os orçamentos.'));render()}
+ if(!first)B.forEach(b=>{const o=old[b.id];if(o&&(b.lastView||0)>(o.lastView||0))toast(b.name.split(' ')[0]+' abriu o orçamento agora.');if(o&&o.status=='aprovado'&&b.status=='aprovado'&&o.date&&b.date!=o.date&&b.rescheduledBy=='cliente')toast(b.name.split(' ')[0]+' remarcou de '+fd(o.date)+' para '+fd(b.date)+'.');if(o&&b.status=='aprovado'&&o.status!='aprovado'&&b.approvedAt>Date.now()-6e4)toast(b.name.split(' ')[0]+' aprovou para '+fd(b.date)+'!')});first=false;if(tab!='novo'&&!act)render();else navBar()},()=>toast('Erro ao ler os orçamentos.'));render()}
 function go(t){tab=t;delId=null;act=null;render();scrollTo(0,0)}
 /* retornos: realizados, 6 meses depois */
 const doneDay=b=>b.doneAt||b.date||'';
@@ -299,7 +306,7 @@ function navBar(){const n=dueSoon();$('#nav').innerHTML=[['novo',D.edit?'Editand
 function render(){
  navBar();hstats();
  $('#app').innerHTML=tab=='novo'?vNovo():tab=='hist'?vHist():tab=='ret'?vRet():vAj();
- if(tab=='novo'){drawPh();upd()}
+ if(tab=='novo'){drawPh();upd();chkDate()}
  let tb=$('#tb');if(!tb){tb=document.createElement('div');tb.id='tb';tb.className='tbar';document.body.appendChild(tb)}if(tab!='novo')tb.hidden=true;else upd();
 }
 const priced=()=>C.prices.filter(p=>Number(p.price)>0);
@@ -308,7 +315,7 @@ const pct=()=>D.disc?Math.min(100,Math.max(0,Number(D.pct)||0)):0;
 const tot=()=>Math.round(sub()*(1-pct()/100)*100)/100;
 function vNovo(){
  const ps=priced();
- const ed=D.edit?`<div class="edt"><span>Editando o orçamento de ${esc(D.n||'cliente')}</span><button class="sm" onclick="cancelEdit()">Cancelar</button></div>`:'';
+ const ed=D.edit?`<div class="edt"><span>Editando o orçamento de ${esc(D.n||'cliente')}</span><button class="sm" onclick="cancelEdit()">Cancelar</button></div>${D.st=='aprovado'?`<div class="c"><h2>Data do <i>serviço</i></h2><input type="date" id="cdt" value="${esc(D.date)}" min="${today()}" oninput="D.date=this.value;chkDate()" style="margin:0"><p class="m" id="cdw" style="font-size:.82rem;margin-top:8px"></p></div>`:''}`:'';
  const ex=D.extra.map((i,k)=>`<div class="r"><div><b>${esc(i.name)}</b><small>${i.qty}x ${R(i.price)} · fora da tabela atual</small></div><button class="sm del" onclick="D.extra.splice(${k},1);render()">Remover</button></div>`).join('');
  return `${ed}<div class="c"><h2>Cliente</h2><input id="cn" placeholder="Nome do cliente" value="${esc(D.n)}" oninput="D.n=this.value"><input id="ct" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" value="${esc(D.t)}" oninput="D.t=this.value"><input id="cc" list="cids" placeholder="Cidade" value="${esc(D.cid)}" oninput="D.cid=this.value" autocomplete="off"><datalist id="cids">${allCities().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="ce" placeholder="Endereço: rua, número e bairro" value="${esc(D.e)}" oninput="D.e=this.value" style="margin:0"></div>
  <div class="c"><h2>O que vai ser <i>higienizado</i></h2><p class="m" style="font-size:.82rem">Toque no desenho para adicionar.</p>${ps.length?`<div class="its sel">${ps.map(p=>{const e=eff(p),pr=e<Number(p.price),n=D.q[p.id]||0;return `<div class="it${n?' on':''}" id="it${p.id}">${pr?'<span class="pr">PROMO</span>':''}<button class="art" onclick="q(${p.id},1)" aria-label="Adicionar ${esc(p.name)}">${artOf(p.name)}</button><b>${esc(p.name)}</b><small>${pr?`<s>${R(p.price)}</s> `:''}${R(e)}</small><div class="s"><button onclick="q(${p.id},-1)" aria-label="Menos">−</button><span id="q${p.id}">${n}</span><button onclick="q(${p.id},1)" aria-label="Mais">+</button></div></div>`}).join('')}</div>`:'<p class="m">Preencha os valores na aba Ajustes.</p>'}${ex}
@@ -337,13 +344,20 @@ async function send(andWa){
  if(!items.length)return toast('Escolha pelo menos um serviço.');
  const f={name:D.n.trim(),phone:D.t,city:normCity(D.cid),end:D.e.trim(),items,sub:sub(),pct:pct(),why:pct()?D.why.trim():'',total:tot(),photos:D.photos,o:D.o.trim()};
  let b;
- if(D.edit){const old=B.find(x=>x.id==D.edit)||{};b={...old,...f,id:D.edit,updated:Date.now()};try{await updateDoc(doc(db,'orcamentos',b.id),{...f,updated:b.updated})}catch(e){return toast('Não consegui salvar as alterações.')}toast('Alterações salvas.')}
+ if(D.edit){const old=B.find(x=>x.id==D.edit)||{};
+  if(D.st=='aprovado'){if(!D.date)return toast('Escolha a data do serviço.');if(D.date!=old.date){f.date=D.date;f.prevDate=old.date||'';f.rescheduledAt=Date.now();f.rescheduledBy='dono'}}
+  b={...old,...f,id:D.edit,updated:Date.now()};try{await updateDoc(doc(db,'orcamentos',b.id),{...f,updated:b.updated})}catch(e){return toast('Não consegui salvar as alterações.')}toast('Alterações salvas.'+(f.rescheduledBy=='dono'?' Nova data: '+fd(f.date)+'.':''))}
  else{b={id:crypto.randomUUID(),num:Math.max(B.length,...B.map(x=>x.num||0))+1,...f,status:'pendente',created:Date.now()};try{await setDoc(doc(db,'orcamentos',b.id),b)}catch(e){return toast('Não consegui salvar o orçamento.')}}
  if(andWa)wa(b);D=fresh();window.D=D;go('hist');
 }
+function dateWarn(d,id,city){if(!d)return '';const w=new Date(d+'T12:00').getDay(),oth=B.filter(x=>x.id!=id&&x.status=='aprovado'&&x.date==d);
+ if(w==0||w==6)return 'Atenção: é fim de semana.';if(holName(d))return 'Atenção: feriado ('+holName(d)+').';if((C.blocked||[]).includes(d))return 'Atenção: dia bloqueado em Ajustes.';
+ if(oth.length>=MAXDIA)return `Atenção: ${fd(d)} já tem ${oth.length} serviços.`;if(oth.some(x=>cityKey(x.city)!=cityKey(city)))return `Atenção: ${fd(d)} já tem serviço em ${oth.find(x=>cityKey(x.city)!=cityKey(city)).city||'outra cidade'}.`;
+ return oth.length?`${fd(d)} já tem 1 serviço em ${oth[0].city}. Ainda cabe mais 1.`:`${fd(d)} está livre.`}
+function chkDate(){const e=$('#cdw');if(e)e.textContent=dateWarn(D.date,D.edit,D.cid)}
 function edit(id){
  const b=B.find(x=>x.id==id);if(!b)return;
- D=fresh();D.edit=id;D.n=b.name;D.t=b.phone;D.e=b.end||'';D.cid=b.city||'';D.o=b.o||'';D.photos=[...(b.photos||[])];
+ D=fresh();D.edit=id;D.n=b.name;D.t=b.phone;D.e=b.end||'';D.cid=b.city||'';D.o=b.o||'';D.photos=[...(b.photos||[])];D.st=b.status||'pendente';D.date=b.status=='aprovado'?b.date||'':'';
  if(b.pct>0){D.disc=true;D.pct=b.pct;D.why=b.why||''}
  (b.items||[]).forEach(i=>{const p=C.prices.find(p=>p.name==i.name&&Number(p.price)>0);if(p)D.q[p.id]=(D.q[p.id]||0)+i.qty;else D.extra.push({...i})});
  window.D=D;go('novo');
@@ -372,6 +386,7 @@ function vHist(){
 function setC(c){fcid=c;render()}
 function card(b){
  const s=b.status||'pendente',id=esc(b.id);
+ const rsn=s=='aprovado'&&b.prevDate?`<p class="vw" style="background:var(--soft);color:var(--tx)"><span>Remarcado ${b.rescheduledBy=='cliente'?'pelo cliente':'por você'} ${rel(b.rescheduledAt)} · antes era ${fd(b.prevDate)}</span></p>`:'';
  const lbl=s=='aprovado'?'Aprovado · '+fd(b.date):s=='realizado'?'Realizado · '+fd(doneDay(b)):ST[s];
  const past=s=='aprovado'&&b.date&&b.date<=today();
  let a='';
@@ -388,7 +403,7 @@ function card(b){
   a=`<div class="acts">${btn.join('')}</div>`;
  }
  const mini=(b.items||[]).slice(0,3).map(i=>`<span class="mi">${artOf(i.name)}</span>`).join('');
- return `<div class="c ${past?'due':''}"><div class="ch"><div class="cn"><div class="mis">${mini}</div><b>${esc(b.name)}</b>${b.num?`<small>Nº ${String(b.num).padStart(4,'0')}</small>`:''}</div><span class="tag ${s}">${lbl}</span></div>${s=='pendente'?vis(b):''}
+ return `<div class="c ${past?'due':''}"><div class="ch"><div class="cn"><div class="mis">${mini}</div><b>${esc(b.name)}</b>${b.num?`<small>Nº ${String(b.num).padStart(4,'0')}</small>`:''}</div><span class="tag ${s}">${lbl}</span></div>${s=='pendente'?vis(b):''}${rsn}
  ${b.end||b.city?`<p class="adr">${esc([b.end,b.city].filter(Boolean).join(' · '))} <a href="${mapUrl(b)}" target="_blank" rel="noopener">Ver no mapa</a></p>`:'<p class="adr" style="color:var(--er)">Sem endereço: toque em Editar para completar</p>'}<p class="m">${(b.items||[]).map(i=>`${i.qty}x ${esc(i.name)}`).join(', ')}</p><p style="margin:4px 0"><b>${R(b.total)}</b>${b.pct>0?` <span class="m">(${esc(b.pct)}% off${b.why?': '+esc(b.why):''})</span>`:''}</p>${past?'<p class="m" style="font-size:.82rem">A data do serviço já chegou. Foi realizado?</p>':''}${a}</div>`;
 }
 const EYE='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -440,7 +455,7 @@ function rmP(i){C.prices.splice(i,1);saveC();render()}
 function clearPromo(){C.prices.forEach(p=>p.promo='');saveC();render();toast('Promoções encerradas.')}
 function setLogo(f){if(f)shrink(f,300,.85,u=>{C.logo=u;saveC();head();toast('Logo atualizada.')})}
 function setPass(){const v=$('#np').value.trim();if(v.length<4)return toast('Use pelo menos 4 caracteres.');C.pass=v;saveC();$('#np').value='';toast('Senha trocada.')}
-Object.assign(window,{hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity});
+Object.assign(window,{hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity});
 Object.defineProperty(window,'act',{get:()=>act,set:v=>{act=v}});
 (async()=>{await loadC();head();if(Q)return client();let ok=false;try{ok=sessionStorage.getItem('lgok')=='1'}catch(e){}ok?start():gate()})();
 </script>
