@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16233A">
 <title>LG Premium Hygiene</title>
-<link rel="icon" href="logo.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LG Orçamentos">
 <script>try{var t=localStorage.getItem('lgtema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -191,6 +197,17 @@ function getTheme(){try{const t=localStorage.getItem('lgtema');return t==='light
 function setTheme(t){const r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;try{t==='auto'?localStorage.removeItem('lgtema'):localStorage.setItem('lgtema',t)}catch(e){}
  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#0E1828':'#16233A';
  document.querySelectorAll('.thm').forEach(b=>b.outerHTML=thBtn());document.querySelectorAll('.seg[data-th] button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+/* ---------- app instalável (PWA) ---------- */
+let INST=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;const c=$('#inst');if(c)c.innerHTML=instInner()});
+addEventListener('appinstalled',()=>{INST=null;toast('App instalado! Procure o ícone LG na tela inicial.');const c=$('#inst');if(c)c.innerHTML=instInner()});
+if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function instInner(){if(isApp())return '<p class="m">Você já está usando o app instalado. 👍</p>';
+ if(INST)return '<p class="m" style="margin-bottom:10px">Coloca o ícone LG na tela do celular e abre em tela cheia, sem a barra do navegador.</p><button class="btn" onclick="instalar()">Instalar app</button>';
+ if(/iphone|ipad|ipod/i.test(navigator.userAgent))return '<p class="m">No iPhone: abra este site no <b>Safari</b>, toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar à Tela de Início</b>.</p>';
+ return '<p class="m">No Android: abra no <b>Chrome</b>, toque nos <b>3 pontinhos</b> e em <b>Instalar app</b> (ou "Adicionar à tela inicial").</p>'}
+const instCard=()=>`<div id="inst">${instInner()}</div>`;
+async function instalar(){if(!INST)return;INST.prompt();try{await INST.userChoice}catch(e){}INST=null;const c=$('#inst');if(c)c.innerHTML=instInner()}
 function cycleTheme(){const o=['auto','light','dark'],t=o[(o.indexOf(getTheme())+1)%3];setTheme(t);toast('Tema: '+THN[t]+(t==='auto'?' (segue o celular)':''))}
 const thBtn=()=>{const t=getTheme();return `<button class="thm noprint" onclick="cycleTheme()" aria-label="Tema: ${THN[t]}. Toque para trocar">${THI[t]}<span>${THN[t]}</span></button>`};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),Math.max(3000,m.length*65))}
@@ -531,7 +548,7 @@ async function markRem(id){try{await updateDoc(doc(db,'orcamentos',id),{lembrado
 function vAj(){
  const bl=(C.blocked||[]).filter(d=>d>=today()).sort();
  const up=[];for(let n=0;n<120;n++){const x=new Date(today()+'T12:00');x.setDate(x.getDate()+n);const k=iso(x),h=holName(k),w=x.getDay();if(h&&w>0&&w<6)up.push(`${fd(k).slice(0,5)} ${h}`)}
- return `<div class="c"><h2>Aparência</h2><p class="m" style="margin-bottom:10px">Vale para este celular. O cliente também pode trocar no orçamento dele.</p><div class="seg" data-th>${['auto','light','dark'].map(t=>`<button data-t="${t}" class="${getTheme()==t?'on':''}" onclick="setTheme('${t}')">${THI[t]}${THN[t]}</button>`).join('')}</div></div>
+ return `<div class="c"><h2>Instalar como aplicativo</h2>${instCard()}</div><div class="c"><h2>Aparência</h2><p class="m" style="margin-bottom:10px">Vale para este celular. O cliente também pode trocar no orçamento dele.</p><div class="seg" data-th>${['auto','light','dark'].map(t=>`<button data-t="${t}" class="${getTheme()==t?'on':''}" onclick="setTheme('${t}')">${THI[t]}${THN[t]}</button>`).join('')}</div></div>
  <div class="c"><h2>Agenda do <i>cliente</i></h2><p class="m" style="margin-bottom:10px">O cliente escolhe qualquer dia de segunda a sexta no calendário. Sábados, domingos e feriados já ficam fechados. Bloqueie aqui folgas ou feriados da sua cidade.</p><div class="row2"><input type="date" id="nd" min="${today()}"><button class="sm" onclick="addDay()">Bloquear dia</button></div><div class="days">${bl.length?bl.map(d=>`<button class="dy" onclick="rmDay('${d}')" aria-label="Desbloquear ${fd(d)}">${fd(d)} ×</button>`).join(''):'<span class="m">Nenhum dia bloqueado.</span>'}</div>${up.length?`<p class="m" style="font-size:.8rem">Feriados já fechados nos próximos meses: ${up.join(' · ')}.</p>`:''}</div>
  <div class="c"><h2>Cidades atendidas</h2><p class="m" style="margin-bottom:10px">Aparecem como sugestão ao digitar a cidade do cliente.</p><div class="days" style="margin-top:0">${(C.cities||[]).map((c,i)=>`<button class="dy" onclick="rmCity(${i})" aria-label="Remover ${esc(c)}">${esc(c)} ×</button>`).join('')}</div><div class="row2"><input id="ncid" placeholder="Nova cidade"><button class="sm" onclick="addCity()">Adicionar</button></div></div>
  <div class="c"><h2>Tabela de preços</h2><p class="m" style="margin-bottom:10px">Só aparecem no orçamento os serviços com valor. Preencha "Promo" para mostrar o preço normal riscado; deixe vazio para tirar a promoção.</p><div class="ph2"><span>Serviço</span><span>Normal R$</span><span>Promo R$</span><span></span></div>${C.prices.map((p,i)=>`<div class="p"><input value="${esc(p.name)}" onchange="C.prices[${i}].name=this.value;saveC()" aria-label="Nome"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="R$" value="${esc(p.price)}" onchange="C.prices[${i}].price=this.value;saveC()" aria-label="Valor normal"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="—" value="${esc(p.promo||'')}" onchange="C.prices[${i}].promo=this.value;saveC()" aria-label="Valor promocional"><button onclick="rmP(${i})" aria-label="Remover">×</button></div>`).join('')}<button class="btn ghost" onclick="addP()">Adicionar serviço</button><button class="sm" style="margin-top:10px" onclick="clearPromo()">Encerrar todas as promoções</button></div>
@@ -547,7 +564,7 @@ function rmP(i){C.prices.splice(i,1);saveC();render()}
 function clearPromo(){C.prices.forEach(p=>p.promo='');saveC();render();toast('Promoções encerradas.')}
 function setLogo(f){if(f)shrink(f,300,.85,u=>{C.logo=u;saveC();head();toast('Logo atualizada.')})}
 function setPass(){const v=$('#np').value.trim();if(v.length<4)return toast('Use pelo menos 4 caracteres.');C.pass=v;saveC();$('#np').value='';toast('Senha trocada.')}
-Object.assign(window,{pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity});
+Object.assign(window,{instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity});
 Object.defineProperty(window,'act',{get:()=>act,set:v=>{act=v}});
 (async()=>{setTheme(getTheme());await loadC();head();if(Q)return client();let ok=false;try{ok=sessionStorage.getItem('lgok')=='1'}catch(e){}ok?start():gate()})();
 </script>
