@@ -60,6 +60,7 @@ s{color:var(--mu);font-weight:400}
 .btn.ghost{background:var(--soft);color:var(--tx)}
 .sm{padding:9px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:500 .85rem var(--sans);cursor:pointer}
 .sm.del{color:var(--er)}.sm.go{background:var(--ac);color:var(--acTx);border-color:var(--ac)}
+.ia{margin-top:12px;padding:12px;border:1px dashed var(--bd);border-radius:12px;background:var(--bg)}.ia .r:first-of-type{border-top:0}
 .ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ph div{position:relative}
 .ph img{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block}
 .ph button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--er);color:#fff}
@@ -178,7 +179,7 @@ body:has(.tbar:not([hidden])) .w{padding-bottom:110px}
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyB8IDaTmMorQEnAmwik8zhjKcPV31z32rc",authDomain:"lg-premium-hygiene.firebaseapp.com",projectId:"lg-premium-hygiene",storageBucket:"lg-premium-hygiene.firebasestorage.app",messagingSenderId:"647945120683",appId:"1:647945120683:web:e53886c2819d4399dfc0ee"};
-const db=getFirestore(initializeApp(cfg));
+const fbApp=initializeApp(cfg),db=getFirestore(fbApp);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const R=v=>'R$ '+(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -427,7 +428,7 @@ function vNovo(){
  return `${ed}<div class="c"><h2>Cliente</h2><input id="cn" placeholder="Nome do cliente" value="${esc(D.n)}" oninput="D.n=this.value"><input id="ct" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" value="${esc(D.t)}" oninput="D.t=this.value"><input id="cc" list="cids" placeholder="Cidade" value="${esc(D.cid)}" oninput="D.cid=this.value" autocomplete="off"><datalist id="cids">${allCities().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="ce" placeholder="Endereço: rua, número e bairro" value="${esc(D.e)}" oninput="D.e=this.value" style="margin:0"></div>
  <div class="c"><h2>O que vai ser <i>higienizado</i></h2><p class="m" style="font-size:.82rem">Toque no desenho para adicionar.</p>${ps.length?`<div class="its sel">${ps.map(p=>{const e=eff(p),pr=e<Number(p.price),n=D.q[p.id]||0;return `<div class="it${n?' on':''}" id="it${p.id}">${pr?'<span class="pr">PROMO</span>':''}<button class="art" onclick="q(${p.id},1)" aria-label="Adicionar ${esc(p.name)}">${artOf(p.name)}</button><b>${esc(p.name)}</b>${dimOf(p.name)}<small>${pr?`<s>${R(p.price)}</s> `:''}${R(e)}</small><div class="s"><button onclick="q(${p.id},-1)" aria-label="Menos">−</button><span id="q${p.id}">${n}</span><button onclick="q(${p.id},1)" aria-label="Mais">+</button></div></div>`}).join('')}</div>`:'<p class="m">Preencha os valores na aba Ajustes.</p>'}${ex}
  <div id="dbox">${dBox()}</div><div class="tot"><span>Total</span><b id="tot">${R(tot())}</b></div></div>
- <div class="c"><h2>Fotos do estofado</h2><input type="file" accept="image/*" multiple onchange="addPh(this.files);this.value=''" style="margin:0"><div class="ph" id="ph"></div></div>
+ <div class="c"><h2>Fotos do estofado</h2><input type="file" accept="image/*" multiple onchange="addPh(this.files);this.value=''" style="margin:0"><div class="ph" id="ph"></div><div id="ia"></div></div>
  <div class="c"><h2>Observações</h2><textarea id="co" placeholder="Ex: mancha de café no braço" oninput="D.o=this.value" style="margin:0">${esc(D.o)}</textarea></div>
  ${D.edit?`<button class="btn wa" onclick="send(true)">Salvar e reenviar no WhatsApp</button><button class="btn ghost" onclick="send(false)">Só salvar alterações</button>`:`<button class="btn wa" onclick="send(true)">Salvar e enviar no WhatsApp</button>`}`;
 }
@@ -435,7 +436,54 @@ function dBox(){return D.disc?`<div class="row2" style="margin-top:10px"><input 
 function upd(){const t=$('#tot');if(t)t.textContent=R(tot());const b=$('#tb');if(b){const n=Object.values(D.q).reduce((a,x)=>a+x,0)+D.extra.reduce((a,i)=>a+i.qty,0);b.innerHTML=`<div><small>${n} ${n==1?'item':'itens'}</small><b>${R(tot())}</b></div><button class="btn wa" onclick="send(true)">${D.edit?'Salvar e reenviar':'Enviar no WhatsApp'}</button>`;b.hidden=!n}}
 function q(id,d){D.q[id]=Math.max(0,(D.q[id]||0)+d);$('#q'+id).textContent=D.q[id];const t=$('#it'+id);if(t)t.classList.toggle('on',D.q[id]>0);upd()}
 function addPh(fs){[...fs].forEach(f=>{if(D.photos.length>=4)return toast('Máximo de 4 fotos.');shrink(f,520,.6,u=>{D.photos.push(u);drawPh()})})}
-function drawPh(){const e=$('#ph');if(e)e.innerHTML=D.photos.map((s,i)=>`<div><img src="${s}" alt="Foto ${i+1}"><button onclick="D.photos.splice(${i},1);drawPh()" aria-label="Remover foto">×</button></div>`).join('')}
+function drawPh(){drawIA();const e=$('#ph');if(e)e.innerHTML=D.photos.map((s,i)=>`<div><img src="${s}" alt="Foto ${i+1}"><button onclick="D.photos.splice(${i},1);drawPh()" aria-label="Remover foto">×</button></div>`).join('')}
+/* ---------- análise da foto com IA (Gemini pelo Firebase AI Logic) ----------
+   A IA só diz QUAIS itens da tabela aparecem e QUANTOS. O preço vem sempre da tabela (Ajustes).
+   Nada entra no orçamento sem o dono tocar em "Usar no orçamento". */
+const IA_MODEL='gemini-3.5-flash-lite';
+let IAM=null,SUG=null,IAOBS='',IABUSY=false,IAERR='';
+function iaBox(){
+ if(IABUSY)return '<div class="ia"><p class="m">Analisando a foto…</p></div>';
+ if(!D.photos.length){SUG=null;IAOBS='';IAERR='';return ''}
+ if(SUG)return `<div class="ia"><h2 style="margin-bottom:4px">Sugestão pela <i>foto</i></h2>${SUG.length?SUG.map(s=>{const p=priced().find(x=>x.id==s.id);return p?`<div class="r"><div><b>${s.qty}x ${esc(p.name)}</b><small>${R(eff(p))} cada · certeza ${esc(s.cert)}</small></div></div>`:''}).join(''):'<p class="m">Não reconheci nenhum item da sua tabela nessa foto.</p>'}${IAOBS?`<p class="m" style="font-size:.85rem;margin-top:6px">${esc(IAOBS)}</p>`:''}<p class="m" style="font-size:.78rem;margin-top:6px">Confira antes de enviar. O valor vem da sua tabela.</p><div class="acts">${SUG.length?'<button class="sm" onclick="iaUsar()">Usar no orçamento</button>':''}<button class="sm" onclick="iaLimpar()">Descartar</button></div></div>`;
+ return `<div class="acts"><button class="sm" onclick="analisar()">Analisar foto com IA</button></div>${IAERR?`<p class="m" style="font-size:.82rem;margin-top:6px;color:var(--er)">${esc(IAERR)}</p>`:''}`;
+}
+function drawIA(){const e=$('#ia');if(e)e.innerHTML=iaBox()}
+function iaLimpar(){SUG=null;IAOBS='';IAERR='';drawIA()}
+function iaUsar(){if(!SUG)return;SUG.forEach(s=>{D.q[s.id]=s.qty});const n=SUG.length;SUG=null;IAOBS='';render();toast(n==1?'Item colocado no orçamento. Confira a quantidade.':'Itens colocados no orçamento. Confira as quantidades.')}
+async function analisar(){
+ if(IABUSY)return;
+ const ps=priced();
+ if(!D.photos.length)return toast('Adicione uma foto do estofado primeiro.');
+ if(!ps.length)return toast('Preencha a tabela de preços em Ajustes.');
+ IABUSY=true;IAERR='';SUG=null;drawIA();
+ try{
+  const m=IAM||(IAM=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js"));
+  const S=m.Schema,ai=m.getAI(fbApp,{backend:new m.GoogleAIBackend()});
+  const schema=S.object({properties:{
+   itens:S.array({items:S.object({properties:{servico:S.enumString({enum:ps.map(p=>p.name)}),qtd:S.integer(),certeza:S.enumString({enum:['alta','média','baixa']})}})}),
+   obs:S.string()},optionalProperties:['obs']});
+  const model=m.getGenerativeModel(ai,{model:IA_MODEL,generationConfig:{responseMimeType:'application/json',responseSchema:schema}});
+  const txt='Você ajuda uma empresa de higienização de estofados a montar orçamentos. Olhe as fotos e diga quais itens da lista abaixo aparecem e quantos de cada.\n'+
+   '- Use só nomes da lista, escritos exatamente como estão.\n'+
+   '- Várias fotos podem mostrar o mesmo móvel de ângulos diferentes: não conte o mesmo móvel duas vezes.\n'+
+   '- Conte cadeiras e puffs um por um.\n'+
+   '- Sofá retrátil tem assento que puxa para frente e encosto que reclina. Sofá de canto tem formato em L. Conte os lugares pelos assentos.\n'+
+   '- Se ficar em dúvida entre dois itens parecidos, escolha o mais provável e marque certeza "baixa".\n'+
+   '- Se nenhum item da lista aparecer, devolva a lista de itens vazia.\n'+
+   '- Em obs, escreva em português, numa frase curta, o que chama atenção para a limpeza (manchas, encardido, tecido claro). Se não houver nada, deixe vazio.\n'+
+   '- Não informe preços.\n\nLista de itens:\n'+ps.map(p=>'- '+p.name).join('\n');
+  const parts=[txt,...D.photos.filter(u=>u.startsWith('data:image/')).map(u=>({inlineData:{data:u.split(',')[1],mimeType:u.slice(5,u.indexOf(';'))}}))];
+  const res=await model.generateContent(parts);
+  const out=JSON.parse(res.response.text()||'{}'),acc={};
+  (Array.isArray(out.itens)?out.itens:[]).forEach(it=>{const p=ps.find(x=>x.name===it.servico);if(!p)return;const n=Math.min(20,Math.max(1,Math.round(Number(it.qtd)||1)));
+   if(acc[p.id])acc[p.id].qty+=n;else acc[p.id]={id:p.id,qty:n,cert:['alta','média','baixa'].includes(it.certeza)?it.certeza:'baixa'}});
+  SUG=Object.values(acc);IAOBS=typeof out.obs=='string'?out.obs.trim().slice(0,200):'';
+ }catch(e){const t=String((e&&(e.code||''))+' '+(e&&e.message||''));
+  IAERR=/api-not-enabled|not been used|disabled|PERMISSION_DENIED|403/i.test(t)?'A análise pela foto ainda não foi ativada no Firebase (AI Logic).':/429|quota|RESOURCE_EXHAUSTED/i.test(t)?'O limite grátis de análises acabou por hoje. Tente amanhã ou monte o orçamento na mão.':'Não consegui analisar agora. Confira a internet e tente de novo.';
+  console.error(e)}
+ IABUSY=false;drawIA();
+}
 function openWa(phone,m){let n=String(phone||'').replace(/\D/g,'');if(n.length<=11)n='55'+n;const a=document.createElement('a');a.href='https://wa.me/'+n+'?text='+encodeURIComponent(m);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 function wa(b){
  const link=location.origin+location.pathname+'?o='+b.id,eco=saved(b);
@@ -564,7 +612,7 @@ function rmP(i){C.prices.splice(i,1);saveC();render()}
 function clearPromo(){C.prices.forEach(p=>p.promo='');saveC();render();toast('Promoções encerradas.')}
 function setLogo(f){if(f)shrink(f,300,.85,u=>{C.logo=u;saveC();head();toast('Logo atualizada.')})}
 function setPass(){const v=$('#np').value.trim();if(v.length<4)return toast('Use pelo menos 4 caracteres.');C.pass=v;saveC();$('#np').value='';toast('Senha trocada.')}
-Object.assign(window,{instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity});
+Object.assign(window,{analisar,iaUsar,iaLimpar,instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity});
 Object.defineProperty(window,'act',{get:()=>act,set:v=>{act=v}});
 (async()=>{setTheme(getTheme());await loadC();head();if(Q)return client();let ok=false;try{ok=sessionStorage.getItem('lgok')=='1'}catch(e){}ok?start():gate()})();
 </script>
