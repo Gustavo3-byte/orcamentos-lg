@@ -424,7 +424,7 @@ const tot=()=>Math.round(sub()*(1-pct()/100)*100)/100;
 function vNovo(){
  const ps=priced();
  const ed=D.edit?`<div class="edt"><span>Editando o orçamento de ${esc(D.n||'cliente')}</span><button class="sm" onclick="cancelEdit()">Cancelar</button></div>${D.st=='aprovado'?`<div class="c"><h2>Data do <i>serviço</i></h2><input type="date" id="cdt" value="${esc(D.date)}" min="${today()}" oninput="D.date=this.value;chkDate()" style="margin:0"><p class="m" id="cdw" style="font-size:.82rem;margin-top:8px"></p></div>`:''}`:'';
- const ex=D.extra.map((i,k)=>`<div class="r"><div><b>${esc(i.name)}</b><small>${i.qty}x ${R(i.price)} · fora da tabela atual</small></div><button class="sm del" onclick="D.extra.splice(${k},1);render()">Remover</button></div>`).join('');
+ const ex=D.extra.map((i,k)=>`<div class="r"><div><b>${esc(i.name)}</b><small>${i.qty}x ${R(i.price)} · ${esc(i.note||'fora da tabela atual')}</small></div><button class="sm del" onclick="D.extra.splice(${k},1);render()">Remover</button></div>`).join('');
  return `${ed}<div class="c"><h2>Cliente</h2><input id="cn" placeholder="Nome do cliente" value="${esc(D.n)}" oninput="D.n=this.value"><input id="ct" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" value="${esc(D.t)}" oninput="D.t=this.value"><input id="cc" list="cids" placeholder="Cidade" value="${esc(D.cid)}" oninput="D.cid=this.value" autocomplete="off"><datalist id="cids">${allCities().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="ce" placeholder="Endereço: rua, número e bairro" value="${esc(D.e)}" oninput="D.e=this.value" style="margin:0"></div>
  <div class="c"><h2>O que vai ser <i>higienizado</i></h2><p class="m" style="font-size:.82rem">Toque no desenho para adicionar.</p>${ps.length?`<div class="its sel">${ps.map(p=>{const e=eff(p),pr=e<Number(p.price),n=D.q[p.id]||0;return `<div class="it${n?' on':''}" id="it${p.id}">${pr?'<span class="pr">PROMO</span>':''}<button class="art" onclick="q(${p.id},1)" aria-label="Adicionar ${esc(p.name)}">${artOf(p.name)}</button><b>${esc(p.name)}</b>${dimOf(p.name)}<small>${pr?`<s>${R(p.price)}</s> `:''}${R(e)}</small><div class="s"><button onclick="q(${p.id},-1)" aria-label="Menos">−</button><span id="q${p.id}">${n}</span><button onclick="q(${p.id},1)" aria-label="Mais">+</button></div></div>`}).join('')}</div>`:'<p class="m">Preencha os valores na aba Ajustes.</p>'}${ex}
  <div id="dbox">${dBox()}</div><div class="tot"><span>Total</span><b id="tot">${R(tot())}</b></div></div>
@@ -433,7 +433,7 @@ function vNovo(){
  ${D.edit?`<button class="btn wa" onclick="send(true)">Salvar e reenviar no WhatsApp</button><button class="btn ghost" onclick="send(false)">Só salvar alterações</button>`:`<button class="btn wa" onclick="send(true)">Salvar e enviar no WhatsApp</button>`}`;
 }
 function dBox(){return D.disc?`<div class="row2" style="margin-top:10px"><input id="dp" type="number" inputmode="decimal" min="0" max="100" placeholder="Desconto %" value="${esc(D.pct)}" oninput="D.pct=this.value;upd()" style="max-width:130px"><input id="dw" placeholder="Motivo do desconto" value="${esc(D.why)}" oninput="D.why=this.value"></div><button class="sm" style="margin-top:8px" onclick="D.disc=false;D.pct='';D.why='';$('#dbox').innerHTML=dBox();upd()">Remover desconto</button>`:`<button class="sm" style="margin-top:10px" onclick="D.disc=true;$('#dbox').innerHTML=dBox()">Ofertar desconto</button>`}
-function upd(){const t=$('#tot');if(t)t.textContent=R(tot());const b=$('#tb');if(b){const n=Object.values(D.q).reduce((a,x)=>a+x,0)+D.extra.reduce((a,i)=>a+i.qty,0);b.innerHTML=`<div><small>${n} ${n==1?'item':'itens'}</small><b>${R(tot())}</b></div><button class="btn wa" onclick="send(true)">${D.edit?'Salvar e reenviar':'Enviar no WhatsApp'}</button>`;b.hidden=!n}}
+function upd(){const t=$('#tot');if(t)t.textContent=R(tot());const b=$('#tb');if(b){const n=Object.values(D.q).reduce((a,x)=>a+x,0)+D.extra.reduce((a,i)=>a+(i.ia?0:i.qty),0);b.innerHTML=`<div><small>${n} ${n==1?'item':'itens'}</small><b>${R(tot())}</b></div><button class="btn wa" onclick="send(true)">${D.edit?'Salvar e reenviar':'Enviar no WhatsApp'}</button>`;b.hidden=!n}}
 function q(id,d){D.q[id]=Math.max(0,(D.q[id]||0)+d);$('#q'+id).textContent=D.q[id];const t=$('#it'+id);if(t)t.classList.toggle('on',D.q[id]>0);upd()}
 function addPh(fs){[...fs].forEach(f=>{if(D.photos.length>=4)return toast('Máximo de 4 fotos.');shrink(f,520,.6,u=>{D.photos.push(u);drawPh()})})}
 function drawPh(){drawIA();const e=$('#ph');if(e)e.innerHTML=D.photos.map((s,i)=>`<div><img src="${s}" alt="Foto ${i+1}"><button onclick="D.photos.splice(${i},1);drawPh()" aria-label="Remover foto">×</button></div>`).join('')}
@@ -441,16 +441,19 @@ function drawPh(){drawIA();const e=$('#ph');if(e)e.innerHTML=D.photos.map((s,i)=
    A IA só diz QUAIS itens da tabela aparecem e QUANTOS. O preço vem sempre da tabela (Ajustes).
    Nada entra no orçamento sem o dono tocar em "Usar no orçamento". */
 const IA_MODEL='gemini-3.5-flash-lite';
-let IAM=null,SUG=null,IAOBS='',IABUSY=false,IAERR='';
+let IAM=null,SUG=null,IAOBS='',IABUSY=false,IAERR='',IASUJ='';
+const SUJ={'leve':'Leve','média':'Média','pesada':'Pesada'};
+const dirtPct=n=>{const d=C.dirt||{};const v=n=='média'?d.media:n=='pesada'?d.pesada:0;return Math.min(100,Math.max(0,Number(v)||0))};
+const sugBase=()=>(SUG||[]).reduce((a,s)=>{const p=priced().find(x=>x.id==s.id);return a+(p?eff(p)*s.qty:0)},0);
 function iaBox(){
  if(IABUSY)return '<div class="ia"><p class="m">Analisando a foto…</p></div>';
- if(!D.photos.length){SUG=null;IAOBS='';IAERR='';return ''}
- if(SUG)return `<div class="ia"><h2 style="margin-bottom:4px">Sugestão pela <i>foto</i></h2>${SUG.length?SUG.map(s=>{const p=priced().find(x=>x.id==s.id);return p?`<div class="r"><div><b>${s.qty}x ${esc(p.name)}</b><small>${R(eff(p))} cada · certeza ${esc(s.cert)}</small></div></div>`:''}).join(''):'<p class="m">Não reconheci nenhum item da sua tabela nessa foto.</p>'}${IAOBS?`<p class="m" style="font-size:.85rem;margin-top:6px">${esc(IAOBS)}</p>`:''}<p class="m" style="font-size:.78rem;margin-top:6px">Confira antes de enviar. O valor vem da sua tabela.</p><div class="acts">${SUG.length?'<button class="sm" onclick="iaUsar()">Usar no orçamento</button>':''}<button class="sm" onclick="iaLimpar()">Descartar</button></div></div>`;
+ if(!D.photos.length){SUG=null;IAOBS='';IAERR='';IASUJ='';return ''}
+ if(SUG)return `<div class="ia"><h2 style="margin-bottom:4px">Sugestão pela <i>foto</i></h2>${SUG.length?SUG.map(s=>{const p=priced().find(x=>x.id==s.id);return p?`<div class="r"><div><b>${s.qty}x ${esc(p.name)}</b><small>${R(eff(p))} cada · certeza ${esc(s.cert)}</small></div></div>`:''}).join(''):'<p class="m">Não reconheci nenhum item da sua tabela nessa foto.</p>'}${IASUJ?`<div class="r"><div><b>Sujeira: ${esc(SUJ[IASUJ]||IASUJ)}</b>${dirtPct(IASUJ)&&SUG.length?`<small>Acréscimo de ${dirtPct(IASUJ)}%: + ${R(Math.round(sugBase()*dirtPct(IASUJ))/100)}</small>`:IASUJ!='leve'&&SUG.length?'<small>Sem acréscimo. Você define o % em Ajustes.</small>':''}</div></div>`:''}${IAOBS?`<p class="m" style="font-size:.85rem;margin-top:6px">${esc(IAOBS)}</p>`:''}<p class="m" style="font-size:.78rem;margin-top:6px">Confira antes de enviar. Os valores vêm da sua tabela.</p><div class="acts">${SUG.length?'<button class="sm" onclick="iaUsar()">Usar no orçamento</button>':''}<button class="sm" onclick="iaLimpar()">Descartar</button></div></div>`;
  return `<div class="acts"><button class="sm" onclick="analisar()">Analisar foto com IA</button></div>${IAERR?`<p class="m" style="font-size:.82rem;margin-top:6px;color:var(--er)">${esc(IAERR)}</p>`:''}`;
 }
 function drawIA(){const e=$('#ia');if(e)e.innerHTML=iaBox()}
-function iaLimpar(){SUG=null;IAOBS='';IAERR='';drawIA()}
-function iaUsar(){if(!SUG)return;SUG.forEach(s=>{D.q[s.id]=s.qty});const n=SUG.length;SUG=null;IAOBS='';render();toast(n==1?'Item colocado no orçamento. Confira a quantidade.':'Itens colocados no orçamento. Confira as quantidades.')}
+function iaLimpar(){SUG=null;IAOBS='';IAERR='';IASUJ='';drawIA()}
+function iaUsar(){if(!SUG)return;const pc=dirtPct(IASUJ),v=Math.round(sugBase()*pc)/100;SUG.forEach(s=>{D.q[s.id]=s.qty});D.extra=D.extra.filter(i=>!i.ia);if(pc&&v>0)D.extra.push({name:`Acréscimo por sujeira ${IASUJ} (${pc}%)`,price:v,qty:1,ia:true,note:'pela análise da foto'});const n=SUG.length;SUG=null;IAOBS='';IASUJ='';render();toast(n==1?'Item colocado no orçamento. Confira a quantidade.':'Itens colocados no orçamento. Confira as quantidades.')}
 async function analisar(){
  if(IABUSY)return;
  const ps=priced();
@@ -462,6 +465,7 @@ async function analisar(){
   const S=m.Schema,ai=m.getAI(fbApp,{backend:new m.GoogleAIBackend()});
   const schema=S.object({properties:{
    itens:S.array({items:S.object({properties:{servico:S.enumString({enum:ps.map(p=>p.name)}),qtd:S.integer(),certeza:S.enumString({enum:['alta','média','baixa']})}})}),
+   sujidade:S.enumString({enum:['leve','média','pesada']}),
    obs:S.string()},optionalProperties:['obs']});
   const model=m.getGenerativeModel(ai,{model:IA_MODEL,generationConfig:{responseMimeType:'application/json',responseSchema:schema}});
   const txt='Você ajuda uma empresa de higienização de estofados a montar orçamentos. Olhe as fotos e diga quais itens da lista abaixo aparecem e quantos de cada.\n'+
@@ -471,14 +475,15 @@ async function analisar(){
    '- Sofá retrátil tem assento que puxa para frente e encosto que reclina. Sofá de canto tem formato em L. Conte os lugares pelos assentos.\n'+
    '- Se ficar em dúvida entre dois itens parecidos, escolha o mais provável e marque certeza "baixa".\n'+
    '- Se nenhum item da lista aparecer, devolva a lista de itens vazia.\n'+
-   '- Em obs, escreva em português, numa frase curta, o que chama atenção para a limpeza (manchas, encardido, tecido claro). Se não houver nada, deixe vazio.\n'+
+   '- Em sujidade, diga o nível de sujeira do estofado: leve (só poeira, cor uniforme), média (encardido em braços, assentos ou encosto, algumas manchas pequenas) ou pesada (muito encardido, manchas grandes ou muitas manchas, xixi, mofo ou cor bem alterada). Na dúvida entre dois níveis, escolha o menor.\n'+
+   '- Em obs, escreva em português, numa frase curta, onde estão as manchas e o que mais chama atenção para a limpeza. Se não houver nada, deixe vazio.\n'+
    '- Não informe preços.\n\nLista de itens:\n'+ps.map(p=>'- '+p.name).join('\n');
   const parts=[txt,...D.photos.filter(u=>u.startsWith('data:image/')).map(u=>({inlineData:{data:u.split(',')[1],mimeType:u.slice(5,u.indexOf(';'))}}))];
   const res=await model.generateContent(parts);
   const out=JSON.parse(res.response.text()||'{}'),acc={};
   (Array.isArray(out.itens)?out.itens:[]).forEach(it=>{const p=ps.find(x=>x.name===it.servico);if(!p)return;const n=Math.min(20,Math.max(1,Math.round(Number(it.qtd)||1)));
    if(acc[p.id])acc[p.id].qty+=n;else acc[p.id]={id:p.id,qty:n,cert:['alta','média','baixa'].includes(it.certeza)?it.certeza:'baixa'}});
-  SUG=Object.values(acc);IAOBS=typeof out.obs=='string'?out.obs.trim().slice(0,200):'';
+  SUG=Object.values(acc);IAOBS=typeof out.obs=='string'?out.obs.trim().slice(0,200):'';IASUJ=SUJ[out.sujidade]?out.sujidade:'';
  }catch(e){const t=String((e&&(e.code||''))+' '+(e&&e.message||''));
   IAERR=/api-not-enabled|not been used|disabled|PERMISSION_DENIED|403/i.test(t)?'A análise pela foto ainda não foi ativada no Firebase (AI Logic).':/429|quota|RESOURCE_EXHAUSTED/i.test(t)?'O limite grátis de análises acabou por hoje. Tente amanhã ou monte o orçamento na mão.':'Não consegui analisar agora. Confira a internet e tente de novo.';
   console.error(e)}
@@ -600,6 +605,7 @@ function vAj(){
  <div class="c"><h2>Agenda do <i>cliente</i></h2><p class="m" style="margin-bottom:10px">O cliente escolhe qualquer dia de segunda a sexta no calendário. Sábados, domingos e feriados já ficam fechados. Bloqueie aqui folgas ou feriados da sua cidade.</p><div class="row2"><input type="date" id="nd" min="${today()}"><button class="sm" onclick="addDay()">Bloquear dia</button></div><div class="days">${bl.length?bl.map(d=>`<button class="dy" onclick="rmDay('${d}')" aria-label="Desbloquear ${fd(d)}">${fd(d)} ×</button>`).join(''):'<span class="m">Nenhum dia bloqueado.</span>'}</div>${up.length?`<p class="m" style="font-size:.8rem">Feriados já fechados nos próximos meses: ${up.join(' · ')}.</p>`:''}</div>
  <div class="c"><h2>Cidades atendidas</h2><p class="m" style="margin-bottom:10px">Aparecem como sugestão ao digitar a cidade do cliente.</p><div class="days" style="margin-top:0">${(C.cities||[]).map((c,i)=>`<button class="dy" onclick="rmCity(${i})" aria-label="Remover ${esc(c)}">${esc(c)} ×</button>`).join('')}</div><div class="row2"><input id="ncid" placeholder="Nova cidade"><button class="sm" onclick="addCity()">Adicionar</button></div></div>
  <div class="c"><h2>Tabela de preços</h2><p class="m" style="margin-bottom:10px">Só aparecem no orçamento os serviços com valor. Preencha "Promo" para mostrar o preço normal riscado; deixe vazio para tirar a promoção.</p><div class="ph2"><span>Serviço</span><span>Normal R$</span><span>Promo R$</span><span></span></div>${C.prices.map((p,i)=>`<div class="p"><input value="${esc(p.name)}" onchange="C.prices[${i}].name=this.value;saveC()" aria-label="Nome"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="R$" value="${esc(p.price)}" onchange="C.prices[${i}].price=this.value;saveC()" aria-label="Valor normal"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="—" value="${esc(p.promo||'')}" onchange="C.prices[${i}].promo=this.value;saveC()" aria-label="Valor promocional"><button onclick="rmP(${i})" aria-label="Remover">×</button></div>`).join('')}<button class="btn ghost" onclick="addP()">Adicionar serviço</button><button class="sm" style="margin-top:10px" onclick="clearPromo()">Encerrar todas as promoções</button></div>
+ <div class="c"><h2>Acréscimo pela <i>sujeira</i></h2><p class="m" style="margin-bottom:10px">Quando a análise pela foto achar sujeira média ou pesada, soma este % ao valor dos itens. Deixe vazio para não cobrar a mais.</p><div class="row2"><input type="number" inputmode="decimal" min="0" max="100" placeholder="Média %" value="${esc((C.dirt||{}).media||'')}" onchange="C.dirt={...(C.dirt||{}),media:this.value};saveC()" aria-label="Acréscimo sujeira média %"><input type="number" inputmode="decimal" min="0" max="100" placeholder="Pesada %" value="${esc((C.dirt||{}).pesada||'')}" onchange="C.dirt={...(C.dirt||{}),pesada:this.value};saveC()" aria-label="Acréscimo sujeira pesada %"></div></div>
  <div class="c"><h2>Logo da empresa</h2><p class="m" style="margin-bottom:8px">Sem logo enviada, o app usa a logo prata da marca.</p><input type="file" accept="image/*" onchange="setLogo(this.files[0])" style="margin:0"></div>
  <div class="c"><h2>Trocar senha do painel</h2><input id="np" type="password" placeholder="Nova senha"><button class="btn ghost" onclick="setPass()">Salvar senha</button></div>`;
 }
