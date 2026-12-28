@@ -254,12 +254,12 @@ async function loadReg(){REG={};if(!UF())return;try{const s=await getDocs(query(
  const avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length);for(const k in all){if(cid[k]&&cid[k].length>=3)REG[k]={v:avg(cid[k]),n:cid[k].length,onde:C.cidade};else if(all[k].length>=3)REG[k]={v:avg(all[k]),n:all[k].length,onde:UF()}}}catch(e){REG={}}}
 function regTxt(p){if(!REG)return '';const r=REG[pkey(p.name)];if(!r)return '';const v=Number(p.price),d=v>0?Math.round((v-r.v)/r.v*100):0;
  return `<span class="reg">Média em ${esc(r.onde)}: <b>${R(r.v)}</b> (${r.n} empresas)${v>0?` · você está ${d==0?'na média':Math.abs(d)+'% '+(d>0?'acima':'abaixo')}`:''}</span>`}
-const LOGO=()=>C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-padrao.svg';
+const LOGO=()=>EID===LG_EID?'logo-lg.png':C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-padrao.svg';
 /* no painel de quem assina: logo da empresa ou, sem ela, a da LG (plataforma). Para o cliente final (link e PDF) nunca a da LG. */
-function head(sub){const l=Q?LOGO():C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-lg.png';
+function head(sub){const l=Q||EID===LG_EID?LOGO():C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-lg.png';
  if(sub)return $('#hd').innerHTML=`<div class="hd"><img src="${l}" alt="${esc(NOME())}"><div><h1>${sub}</h1><p>${esc(C.nome||'Higienização especializada')}</p></div>${thBtn()}</div>`;
  const h=new Date().getHours(),g=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite',dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
- $('#hd').innerHTML=`<div class="hd ph0"><img src="${l}" alt="${esc(NOME())}"><div style="min-width:0"><p>${C.nome?esc(C.nome)+' · ':''}${esc(dt)}</p><h1>${g}! <i>Bora</i> higienizar</h1></div>${thBtn()}</div><div class="hs" id="hs"></div>`;hstats();foot()}
+ $('#hd').innerHTML=`<div class="hd ph0"><img src="${l}" alt="${esc(NOME())}"><div style="min-width:0"><p>${C.nome?esc(C.nome):esc(dt)}</p><h1>${g}! <i>Bora</i> higienizar</h1></div>${thBtn()}</div><div class="hs" id="hs"></div>`;hstats();foot()}
 function foot(){const f=$('#foot');if(f)f.textContent=(C.cities||[]).length?C.cities.join(' · ').toUpperCase()+' E REGIÃO':''}
 function hstats(){const e=$('#hs');if(!e)return;const t=today(),hoje=B.filter(b=>b.status=='aprovado'&&b.date==t),pend=B.filter(b=>(b.status||'pendente')=='pendente'),nv=pend.filter(b=>!b.viewedAt),vis=pend.filter(b=>b.viewedAt);
  e.innerHTML=`<button onclick="goF('aprovado')"><b>${hoje.length}</b><span>serviço${hoje.length==1?'':'s'} hoje</span></button><button onclick="goF('pendente')"><b>${vis.length}</b><span>viram e não aprovaram</span></button><button onclick="goF('pendente')"><b>${nv.length}</b><span>ainda não abriram</span></button>`}
