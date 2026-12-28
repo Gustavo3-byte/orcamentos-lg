@@ -18,7 +18,7 @@ async function previaPadrao(resp, url) {
   if (!(resp.headers.get('content-type') || '').includes('text/html')) return resp;
   // link do próprio app (sem orçamento): prévia com a marca LG Orçamentos de Higienização
   const html = (await resp.text())
-    .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${url.origin}/preview.png?v=2$2`)
+    .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${url.origin}/preview.png?v=3$2`)
     .replace(/(<meta property="og:title" content=")[^"]*(")/, '$1LG Orçamentos de Higienização$2')
     .replace(/(<meta property="og:description" content=")[^"]*(")/, '$1Orçamentos, agenda e retornos para empresas de higienização, direto no WhatsApp.$2');
   const h = new Headers(resp.headers); h.delete('content-length'); h.delete('etag');
