@@ -660,7 +660,7 @@ function rmCity(i){C.cities.splice(i,1);saveC();render()}
 function addP(){C.prices.push({id:Date.now(),name:'',price:'',promo:''});saveC();render()}
 function rmP(i){C.prices.splice(i,1);saveC();render()}
 function clearPromo(){C.prices.forEach(p=>p.promo='');saveC();render();toast('Promoções encerradas.')}
-function setLogo(f){if(f)shrink(f,300,.85,async u=>{C.logo=u;C.cores=await coresLogo(u);const nova=!corOk(C.cor)&&C.cores.length;if(nova)C.cor=C.cores[0];await saveC();head();render();toast(nova?'Logo atualizada, e o app pegou a cor dela. Dá para trocar em Cores do app.':'Logo atualizada.')})}
+function setLogo(f){if(f)shrink(f,600,.85,async u=>{C.logo=u;C.cores=await coresLogo(u);const nova=!corOk(C.cor)&&C.cores.length;if(nova)C.cor=C.cores[0];await saveC();head();render();toast(nova?'Logo atualizada, e o app pegou a cor dela. Dá para trocar em Cores do app.':'Logo atualizada.')})}
 Object.assign(window,{instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity,cobrar,setCor,entrar,cadastrar,esqueci,sair,trocaSenha,setPerfil,usarLocal,copiarPix,admLiberar,admBloquear,admExcluir,admPlat,admVisto,admTab,compartilhar});
 Object.defineProperty(window,'act',{get:()=>act,set:v=>{act=v}});
 /* ================= plataforma: contas, assinatura e painel do dono ================= */
