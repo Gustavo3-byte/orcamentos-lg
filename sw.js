@@ -1,5 +1,5 @@
 // App instalável: busca sempre a versão nova; sem internet, usa a última salva.
-const CACHE='orc-v2';
+const CACHE='orc-v3';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
