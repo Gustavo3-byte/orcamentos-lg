@@ -554,7 +554,7 @@ function card(b){
   if(s=='aprovado')btn.push(`<button class="sm ${past?'go':''}" onclick="ask('${id}','re')">Marcar realizado</button>`);
   if(s=='pendente'||s=='aprovado')btn.push(`<button class="sm" onclick="edit('${id}')">Editar</button>`,`<button class="sm" onclick="resend('${id}')">Reenviar</button>`,`<button class="sm" onclick="setSt('${id}','perdido')">Perdido</button>`);
   if(s=='perdido')btn.push(`<button class="sm" onclick="setSt('${id}','pendente')">Reabrir</button>`);
-  if(s=='realizado')btn.push(`<button class="sm" onclick="resend('${id}')">Reenviar link</button>`);
+  if(s=='realizado')btn.push(`<button class="sm go" onclick="cobrar('${id}')">Cobrar no WhatsApp</button>`,`<button class="sm" onclick="resend('${id}')">Reenviar link</button>`);
   btn.push(`<button class="sm" onclick="pdfDono('${id}',this)">PDF</button>`);
   btn.push(`<button class="sm del" onclick="del('${id}')">${delId==b.id?'Toque de novo para excluir':'Excluir'}</button>`);
   a=`<div class="acts">${btn.join('')}</div>`;
@@ -578,9 +578,17 @@ async function setSt(id,s){
   if(oth.length>=MD())warn=` Atenção: ${fd(d)} já tinha ${oth.length} serviços.`;else if(oth.some(x=>cityKey(x.city)!=cityKey(me.city)))warn=` Atenção: ${fd(d)} já tem serviço em ${oth.map(x=>x.city||'outra cidade')[0]}.`}
  if(s=='realizado'){const d=$('#ad')&&$('#ad').value;if(!d)return toast('Escolha a data.');u.doneAt=d;u.lembrado=false}
  act=null;
- try{await updateDoc(oref(id),u);toast(s=='realizado'?'Pronto! O retorno de 6 meses entrou na aba Retornos.':'Status atualizado.'+warn)}catch(e){toast('Não consegui atualizar.')}
+ try{await updateDoc(oref(id),u);toast(s=='realizado'?'Pronto! O retorno de 6 meses entrou na aba Retornos.':'Status atualizado.'+warn);if(s=='realizado'){const b=B.find(x=>x.id==id);if(b)cobrar(b.id)}}catch(e){toast('Não consegui atualizar.')}
  render();
 }
+/* mensagem de serviço realizado: agradece, valor, Pix, cuidados e avaliação */
+function cobrar(id){const b=B.find(x=>x.id==id);if(!b)return;const n=b.name.split(' ')[0],its=(b.items||[]).map(i=>(i.qty>1?i.qty+' ':'')+i.name.toLowerCase()).join(', ')||'estofado';
+ const pix=C.pix?`\n\n💳 *Pagamento por Pix*\nValor: *${R(b.total)}*\nChave Pix: ${C.pix}\n_É só copiar a chave e colar no app do seu banco. Se puder, me manda o comprovante por aqui._`:`\n\n💳 Valor do serviço: *${R(b.total)}*`;
+ const av=C.aval&&/^https:\/\//.test(C.aval)?`\n\n⭐ Gostou do resultado? Sua avaliação ajuda muito a gente a crescer:\n${C.aval}`:'';
+ openWa(b.phone,`Olá, ${n}! ✨ Aqui é da ${NOME()}.\nSeu ${its} está higienizado e pronto para ser aproveitado de novo. Obrigado pela confiança!`+pix+
+  `\n\n🧽 *Para o resultado durar mais:*\n• Deixe secar bem, com o ambiente arejado, antes de usar.\n• Se cair algo, seque na hora com um pano limpo, sem esfregar.\n• Aspire uma vez por semana para tirar poeira e pelos.`+av+
+  `\n\nDaqui a 6 meses eu te lembro da próxima higienização. Até lá! 😊`);
+ if(!C.pix)toast('Dica: cadastre sua chave Pix em Ajustes para ela ir junto na mensagem.')}
 function resend(id){const b=B.find(x=>x.id==id);if(b)wa(b)}
 async function del(id){if(delId==id){try{await deleteDoc(oref(id))}catch(e){toast('Não consegui excluir.')}delId=null}else{delId=id;render()}}
 function vRet(){
@@ -612,7 +620,7 @@ function addP(){C.prices.push({id:Date.now(),name:'',price:'',promo:''});saveC()
 function rmP(i){C.prices.splice(i,1);saveC();render()}
 function clearPromo(){C.prices.forEach(p=>p.promo='');saveC();render();toast('Promoções encerradas.')}
 function setLogo(f){if(f)shrink(f,300,.85,u=>{C.logo=u;saveC();head();toast('Logo atualizada.')})}
-Object.assign(window,{instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity,entrar,cadastrar,esqueci,sair,trocaSenha,setPerfil,usarLocal,copiarPix,admLiberar,admBloquear,admExcluir,admPlat,admVisto,admTab,compartilhar});
+Object.assign(window,{instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity,cobrar,entrar,cadastrar,esqueci,sair,trocaSenha,setPerfil,usarLocal,copiarPix,admLiberar,admBloquear,admExcluir,admPlat,admVisto,admTab,compartilhar});
 Object.defineProperty(window,'act',{get:()=>act,set:v=>{act=v}});
 /* ================= plataforma: contas, assinatura e painel do dono ================= */
 const FN=window.FN_URL||'';            // endereço das funções (assinar e aviso de pagamento) depois de publicadas
