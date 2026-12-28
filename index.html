@@ -9,7 +9,7 @@
 <!-- prévia do link no WhatsApp: neutra, sem marca, porque cada empresa manda o próprio link -->
 <meta property="og:title" content="Seu orçamento de higienização">
 <meta property="og:description" content="Toque para ver os detalhes, aprovar e escolher o dia do serviço.">
-<meta property="og:image" content="https://orcamentos-lg.pages.dev/preview.png">
+<meta property="og:image" content="https://orcamentos-lg.pages.dev/preview.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
@@ -765,7 +765,7 @@ async function admLiberar(id,t){const e=ADMD.emp.find(x=>x.id==id);if(!e)return;
  try{await updateDoc(doc(db,'empresas',id),u);Object.assign(e,u);render();toast(t=='teste'?'Teste liberado até '+fdt(u.ate)+'.':'Liberado até '+fdt(u.ate)+'.')}catch(x){toast('Não consegui salvar.')}}
 async function admBloquear(id){const e=ADMD.emp.find(x=>x.id==id);try{await updateDoc(doc(db,'empresas',id),{status:'bloqueada'});e.status='bloqueada';render();toast('Empresa bloqueada.')}catch(x){toast('Não consegui salvar.')}}
 let ADEL=null;
-const appLink=()=>location.origin+location.pathname;
+const appLink=()=>location.origin+location.pathname+'?convite=1';   /* endereço próprio do convite: o WhatsApp busca a prévia nova */
 const convite=()=>'Conheça o LG Orçamentos de Higienização: orçamentos de higienização prontos no WhatsApp, com agenda, retornos e PDF. Crie a conta da sua empresa aqui:';
 async function compartilhar(m){const u=appLink(),t=convite();
  if(m=='wa'){const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(t+'\n'+u);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();return}

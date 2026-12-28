@@ -1,10 +1,10 @@
-// Logo da empresa para a prévia do WhatsApp. Sem logo enviada: imagem neutra.
+// Logo da empresa para a prévia do WhatsApp. Sem logo enviada: ícone do app.
 import {perfil, idOk, LG_EID} from '../../lib-funcoes/comum.js';
 
 export async function onRequestGet(context) {
   const eid = String(context.params.eid || '');
   const url = new URL(context.request.url);
-  const neutra = () => Response.redirect(`${url.origin}/preview.png`, 302);
+  const neutra = () => Response.redirect(`${url.origin}/icon-512.png`, 302);   // empresa sem logo: ícone do app
   if (eid === LG_EID) return Response.redirect(`${url.origin}/logo-lg.png`, 302);
   if (!idOk(eid)) return neutra();
   let p = null;
