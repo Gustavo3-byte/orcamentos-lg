@@ -180,7 +180,7 @@ body:has(.tbar:not([hidden])) .w{padding-bottom:110px}
 <div class="w"><nav id="nav"></nav><main id="app"></main><p class="foot" id="foot"></p></div>
 <div id="toast" role="status"></div>
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {initializeApp,getApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,where,orderBy,limit,Timestamp,writeBatch,connectFirestoreEmulator} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 /* Projeto Firebase da plataforma (várias empresas). Trocar pelos dados do projeto novo antes de publicar. */
@@ -195,7 +195,11 @@ const fd=d=>d?d.split('-').reverse().join('/'):'';
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const addM=(d,n)=>{const [y,m,dd]=d.split('-').map(Number),t=new Date(y,m-1+n,dd);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const dayDiff=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
-const QS=new URLSearchParams(location.search),Q=QS.get('o'),QE=QS.get('e');
+/* conta da LG na plataforma: links antigos (?o= sem empresa) abrem nela */
+const LG_EID=window.LG_EID||'EWsrDE6damaPUtTJtmOjJSMHyC63';
+const QS=new URLSearchParams(location.search),Q=QS.get('o'),QE=QS.get('e')||(Q?LG_EID:null);
+/* banco do app antigo da LG, só para importar uma vez */
+const OLD_CFG={apiKey:"AIzaSyB8IDaTmMorQEnAmwik8zhjKcPV31z32rc",authDomain:"lg-premium-hygiene.firebaseapp.com",projectId:"lg-premium-hygiene",appId:"1:647945120683:web:e53886c2819d4399dfc0ee"};
 /* catálogo inicial de toda empresa nova (todos com desenho). Item fora desta lista gera alerta para o dono da plataforma. */
 const CAT=['Sofá 2 lugares','Sofá 3 lugares','Sofá retrátil 2 lugares','Sofá retrátil 3 lugares','Sofá de canto','Poltrona','Cadeira','Puff','Almofada','Colchão solteiro','Colchão casal','Colchão queen','Colchão king','Cabeceira','Tapete'];
 const DEF=CAT.map((n,i)=>({id:i+1,name:n,price:'',promo:''}));
@@ -684,11 +688,12 @@ async function loadAdm(){try{const [e,p,a]=await Promise.all([getDocs(collection
  ALN=ADMD.al.filter(x=>!x.visto).length}catch(e){ADMD={emp:[],al:[],erro:1}}}
 function admTab(t){ADMT=t;render()}
 function vAdm(){if(!ADMD){loadAdm().then(()=>{if(tab=='adm')render()});return '<div class="c"><p class="m">Carregando…</p></div>'}
- const tabs=`<div class="flt">${[['emp','Empresas ('+ADMD.emp.length+')'],['al','Itens novos'+(ALN?' ('+ALN+')':'')],['cfg','Preço e pagamento']].map(t=>`<button class="${ADMT==t[0]?'on':''}" onclick="admTab('${t[0]}')">${t[1]}</button>`).join('')}</div>`;
+ const tabs=`<div class="flt">${[['emp','Empresas ('+ADMD.emp.length+')'],['al','Itens novos'+(ALN?' ('+ALN+')':'')],['cfg','Preço e pagamento'],...(EID==LG_EID?[['imp','Importar LG']]:[])].map(t=>`<button class="${ADMT==t[0]?'on':''}" onclick="admTab('${t[0]}')">${t[1]}</button>`).join('')}</div>`;
  if(ADMD.erro)return tabs+'<div class="c"><p class="m">Não consegui ler o painel.</p></div>';
  if(ADMT=='al')return tabs+(ADMD.al.length?ADMD.al.map(a=>`<div class="c adm"><div class="ch"><b>${esc(a.item)}</b><span class="tag ${a.visto?'realizado':'pendente'}">${a.visto?'Visto':'Novo'}</span></div><p class="m">${esc(a.empresa)} · ${a.preco?R(a.preco)+' · ':''}${new Date(a.criado).toLocaleDateString('pt-BR')}</p>
    <div class="r"><div class="mi" style="width:90px;height:54px">${a.temImagem?IMG(a.imagem):ART.outro}</div><div><b>${a.temImagem?'O app já tem desenho para esse item':'O app não tem desenho para esse item'}</b><small>${a.temImagem?'Aparece com o desenho de '+esc(a.imagem)+'.':'Aparece com a estrelinha genérica. Dá para criar um desenho e colocar no código.'}</small></div></div>
    ${a.visto?'':`<div class="acts"><button class="sm" onclick="admVisto('${esc(a.id)}')">Marcar como visto</button></div>`}</div>`).join(''):'<div class="c"><p class="m">Nenhum item novo cadastrado pelas empresas.</p></div>');
+ if(ADMT=='imp')return tabs+`<div class="c"><h2>Trazer os dados do <i>app antigo</i></h2><p class="m" style="margin-bottom:12px">Copia os orçamentos (com fotos), a tabela de preços, as cidades, os dias bloqueados, a agenda e a logo do app antigo da LG para esta conta. O app antigo continua como está. Pode tocar de novo sem duplicar nada.</p><button class="btn" id="bimp" onclick="importarLG()">Importar dados da LG</button></div>`;
  if(ADMT=='cfg')return tabs+`<div class="c"><h2>Preço e <i>pagamento</i></h2><label class="m">Mensalidade (R$)<input id="pv" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(PLAT.valor||'')}"></label>
    <label class="m">Link de pagamento (só se as funções automáticas não estiverem ligadas)<input id="pu" type="url" placeholder="https://" value="${esc(PLAT.pagarUrl||'')}"></label>
    <label class="m">WhatsApp do suporte<input id="pw2" type="tel" value="${esc(PLAT.wa||'')}"></label><button class="btn" onclick="admPlat()">Salvar</button></div>`;
@@ -705,7 +710,20 @@ async function admBloquear(id){const e=ADMD.emp.find(x=>x.id==id);try{await upda
 async function admVisto(id){try{await updateDoc(doc(db,'alertas',id),{visto:true});const a=ADMD.al.find(x=>x.id==id);if(a)a.visto=true;ALN=ADMD.al.filter(x=>!x.visto).length;render()}catch(x){toast('Não consegui salvar.')}}
 async function admPlat(){const v=Number($('#pv').value),u=$('#pu').value.trim();if(u&&!/^https:\/\//.test(u))return toast('O link precisa começar com https://');
  PLAT={...PLAT,valor:v>0?Math.round(v*100)/100:0,pagarUrl:u,wa:$('#pw2').value.trim()};try{await setDoc(doc(db,'plataforma','config'),PLAT);toast('Salvo.')}catch(x){toast('Não consegui salvar.')}}
-Object.assign(window,{assinar,vEntrar});
+async function importarLG(){if(EID!==LG_EID||!ADM)return;const b=$('#bimp'),st=t=>{if(b)b.textContent=t};if(b)b.disabled=true;
+ try{if(!liberada()){const ate=Timestamp.fromMillis(Date.now()+3650*864e5);await updateDoc(doc(db,'empresas',EID),{status:'ativa',ate});E={...E,status:'ativa',ate}}
+  st('Lendo o app antigo…');let old;try{old=getApp('antigo')}catch(e){old=initializeApp(OLD_CFG,'antigo');if(EMU)connectFirestoreEmulator(getFirestore(old),location.hostname,8080)}const odb=getFirestore(old);
+  const [cs,ag,os]=await Promise.all([getDoc(doc(odb,'config','main')),getDoc(doc(odb,'config','agenda')),getDocs(collection(odb,'orcamentos'))]);const oc=cs.exists()?cs.data():{};
+  if(Array.isArray(oc.prices)&&oc.prices.length)C.prices=oc.prices.map((p,i)=>({id:p.id||i+1,name:p.name||'',price:p.price==null?'':p.price,promo:p.promo||''}));
+  if(Array.isArray(oc.cities)&&oc.cities.length)C.cities=[...new Set([...oc.cities,...(C.cities||[])])];
+  if(Array.isArray(oc.blocked))C.blocked=[...new Set([...(C.blocked||[]),...oc.blocked])];
+  if(!C.logo)C.logo=oc.logo&&String(oc.logo).startsWith('data:image/')?oc.logo:(await Promise.race([imgData('logo-lg.png',300,282,null,true),new Promise(r=>setTimeout(()=>r(''),5000))]))||'';
+  await saveC();let n=0;for(const d of os.docs){await setDoc(oref(d.id),{...d.data(),id:d.id});n++;st(`Copiando orçamentos… ${n} de ${os.size}`)}
+  if(ag.exists())await setDoc(eref('config','agenda'),ag.data());
+  toast(`Pronto! ${n} orçamento${n==1?'':'s'}, a tabela de preços e a agenda vieram do app antigo.`);head()}
+ catch(e){console.error(e);toast('Não consegui importar. Tente de novo. ('+(e.code||e.message||'erro')+')')}
+ if(b){b.disabled=false;b.textContent='Importar de novo'}}
+Object.assign(window,{assinar,vEntrar,importarLG});
 /* ---------- início ---------- */
 let BOOT=false;
 onAuthStateChanged(auth,async u=>{U=u;
