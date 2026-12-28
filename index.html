@@ -586,7 +586,7 @@ function cobrar(id){const b=B.find(x=>x.id==id);if(!b)return;const n=b.name.spli
  const pix=C.pix?`\n\n💳 *Pagamento por Pix*\nValor: *${R(b.total)}*\nChave Pix: ${C.pix}\n_É só copiar a chave e colar no app do seu banco. Se puder, me manda o comprovante por aqui._`:`\n\n💳 Valor do serviço: *${R(b.total)}*`;
  const av=C.aval&&/^https:\/\//.test(C.aval)?`\n\n⭐ Gostou do resultado? Sua avaliação ajuda muito a gente a crescer:\n${C.aval}`:'';
  openWa(b.phone,`Olá, ${n}! ✨ Aqui é da ${NOME()}.\nSeu ${its} está higienizado e pronto para ser aproveitado de novo. Obrigado pela confiança!`+pix+
-  `\n\n🧽 *Para o resultado durar mais:*\n• Deixe secar bem, com o ambiente arejado, antes de usar.\n• Se cair algo, seque na hora com um pano limpo, sem esfregar.\n• Aspire uma vez por semana para tirar poeira e pelos.`+av+
+  `\n\n🧽 *Para o resultado durar mais:*\n• Deixe secar bem, com o ambiente arejado, antes de usar.\n• Se cair algo, seque na hora com um pano limpo, sem esfregar.`+av+
   `\n\nDaqui a 6 meses eu te lembro da próxima higienização. Até lá! 😊`);
  if(!C.pix)toast('Dica: cadastre sua chave Pix em Ajustes para ela ir junto na mensagem.')}
 function resend(id){const b=B.find(x=>x.id==id);if(b)wa(b)}
