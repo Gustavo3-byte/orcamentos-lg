@@ -95,7 +95,7 @@ s{color:var(--mu);font-weight:400}
 /* ---------- página do cliente ---------- */
 body.cli header{display:none}
 body.cli .w{padding-bottom:150px}
-.hero{background:radial-gradient(120% 90% at 85% 0%,#2C4670 0%,transparent 60%),linear-gradient(165deg,var(--navy2),var(--navy) 50%,var(--navy3));color:#EEEEEC;margin:0 calc(-1*max(16px,env(safe-area-inset-left)));padding:calc(18px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-left)) 26px;position:relative;overflow:hidden}
+.hero{background:radial-gradient(120% 90% at 85% 0%,var(--glow,#2C4670) 0%,transparent 60%),linear-gradient(165deg,var(--navy2),var(--navy) 50%,var(--navy3));color:#EEEEEC;margin:0 calc(-1*max(16px,env(safe-area-inset-left)));padding:calc(18px + env(safe-area-inset-top)) max(20px,env(safe-area-inset-left)) 26px;position:relative;overflow:hidden}
 .hero .top{display:flex;align-items:center;gap:10px;margin-bottom:22px}
 .hero .top img{width:78px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .hero .top span{font-size:.7rem;letter-spacing:.16em;color:#B9C3CF;line-height:1.35}
@@ -180,6 +180,11 @@ nav button svg{width:22px;height:22px;flex-shrink:0}
 nav button span.t{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav button .bdg{position:absolute;top:2px;right:calc(50% - 22px)}
 .flt{flex-wrap:wrap;overflow:visible}
+.cores{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
+.cor{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:2px solid transparent;border-radius:12px;padding:6px 2px;cursor:pointer;color:var(--mu)}
+.cor span{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.cor small{font:600 .66rem var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cor.on{border-color:var(--ac);color:var(--tx)}
 .hd .thm span{display:none}.hd .thm{padding:8px}
 .hd.ph0 h1{font-size:1.25rem}
 </style>
@@ -213,7 +218,7 @@ const DEF=CAT.map((n,i)=>({id:i+1,name:n,price:'',promo:''}));
 const ST={pendente:'Aguardando',aprovado:'Aprovado',realizado:'Realizado',perdido:'Perdido'};
 const fresh=()=>({q:{},extra:[],photos:[],n:'',t:'',cid:'',e:'',o:'',disc:false,pct:'',why:'',edit:null,date:'',st:''});
 /* C = configuração da empresa. Os campos de PUB ficam em perfis/{empresa} (o cliente final lê); o resto em empresas/{empresa}/config/main. */
-const PUB=['nome','wa','cities','uf','cidade','lat','lng','logo','pix','aval','blocked','maxdia','sab'];
+const PUB=['nome','wa','cities','uf','cidade','lat','lng','logo','pix','aval','blocked','maxdia','sab','cor'];
 let C={prices:DEF,slots:[],blocked:[],cities:[],logo:'',nome:'',wa:'',uf:'',cidade:'',pix:'',aval:'',maxdia:2,sab:false},B=[],tab='novo',D=fresh(),delId=null,pick='',flt='todos',fcid='todas',act=null,calM=0;
 const THI={auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',light:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>',dark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'};
 const THN={auto:'Automático',light:'Claro',dark:'Escuro'};
@@ -263,10 +268,37 @@ function regTxt(p){if(!REG)return '';const r=REG[pkey(p.name)];if(!r)return '';c
  return `<span class="reg">Média em ${esc(r.onde)}: <b>${R(r.v)}</b> (${r.n} empresas)${v>0?` · você está ${d==0?'na média':Math.abs(d)+'% '+(d>0?'acima':'abaixo')}`:''}</span>`}
 const LOGO=()=>EID===LG_EID?'logo-lg.png':C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-padrao.svg';
 /* no painel de quem assina: logo da empresa ou, sem ela, a da LG (plataforma). Para o cliente final (link e PDF) nunca a da LG. */
-function head(sub){const l=Q||EID===LG_EID?LOGO():C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-lg.png';
+function head(sub){aplicaCor();const l=Q||EID===LG_EID?LOGO():C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-lg.png';
  if(sub)return $('#hd').innerHTML=`<div class="hd"><img src="${l}" alt="${esc(NOME())}"><div><h1>${sub}</h1><p>${esc(C.nome||'Higienização especializada')}</p></div>${thBtn()}</div>`;
  const h=new Date().getHours(),g=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite',dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
  $('#hd').innerHTML=`<div class="hd ph0"><img src="${l}" alt="${esc(NOME())}"><div style="min-width:0"><p>${C.nome?esc(C.nome):esc(dt)}</p><h1>${g}! <i>Bora</i> higienizar</h1></div>${thBtn()}</div><div class="hs" id="hs"></div>`;hstats();foot()}
+/* ---------- cores da marca: uma cor (C.cor) vira todos os tons do app, do link e do PDF ---------- */
+function hx2hsl(hx){const r=parseInt(hx.slice(1,3),16)/255,g=parseInt(hx.slice(3,5),16)/255,b=parseInt(hx.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;let h=0,s=0;
+ if(d){s=d/(1-Math.abs(2*l-1));h=mx==r?((g-b)/d)%6:mx==g?(b-r)/d+2:(r-g)/d+4;h=Math.round(h*60);if(h<0)h+=360}return [h,Math.round(s*100),Math.round(l*100)]}
+function hsl2rgb(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return [f(0),f(8),f(4)].map(v=>Math.round(v*255))}
+const rgb2hx=a=>'#'+a.map(v=>v.toString(16).padStart(2,'0')).join('');
+const hsl=(h,s,l)=>`hsl(${h} ${s}% ${l}%)`;
+const corOk=c=>/^#[0-9a-f]{6}$/i.test(c||'');
+function marca(){if(!corOk(C.cor))return null;const [h,s0]=hx2hsl(C.cor);return {h,s:Math.min(s0,60),sd:Math.min(s0,35)}}
+function aplicaCor(){let st=document.getElementById('marca');if(!st){st=document.createElement('style');st.id='marca';document.head.appendChild(st)}
+ const m=marca();if(!m){st.textContent='';return}const {h,s,sd}=m;
+ const base=`--navy:${hsl(h,s,18)};--navy2:${hsl(h,s,27)};--navy3:${hsl(h,s,11)};--glow:${hsl(h,s,34)};`;
+ const claro=`--tx:${hsl(h,s,18)};--ac:${hsl(h,s,22)};--mu:${hsl(h,Math.min(s,25),42)};--soft:${hsl(h,Math.min(s,25),92)};--bd:${hsl(h,Math.min(s,20),86)};`;
+ const escuro=`--bg:${hsl(h,sd,9)};--card:${hsl(h,sd,15)};--soft:${hsl(h,sd,19)};--bd:${hsl(h,sd,27)};--acTx:${hsl(h,s,18)};--mu:${hsl(h,Math.min(sd,20),72)};`;
+ st.textContent=`:root{${base}${claro}}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){${base}${escuro}}}:root[data-theme=dark]{${base}${escuro}}`;
+ const t=document.querySelector('meta[name=theme-color]');if(t)t.content=hsl(h,s,18)}
+const pdfNav=()=>{const m=marca();return m?hsl2rgb(m.h,m.s,18):[22,35,58]};
+/* tira as cores principais da logo (ignora branco, preto e cinza) */
+function coresLogo(src){return new Promise(ok=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.drawImage(im,0,0,64,64);const d=x.getImageData(0,0,64,64).data,bin={};
+  for(let i=0;i<d.length;i+=4){if(d[i+3]<200)continue;const [h,s,l]=hx2hsl(rgb2hx([d[i],d[i+1],d[i+2]]));if(s<25||l<12||l>88)continue;const k=Math.round(h/30)%12,w=s/100;const b=bin[k]||(bin[k]={w:0,h:0,s:0,l:0});b.w+=w;b.h+=h*w;b.s+=s*w;b.l+=l*w}
+  const out=Object.values(bin).filter(b=>b.w>3).sort((a,b)=>b.w-a.w).slice(0,4).map(b=>rgb2hx(hsl2rgb(Math.round(b.h/b.w),Math.round(b.s/b.w),Math.max(25,Math.min(55,Math.round(b.l/b.w))))));ok(out)}catch(e){ok([])}};im.onerror=()=>ok([]);im.src=src})}
+const PRESET=[['Marinho',''],['Azul','#1F5FAF'],['Verde','#1E7A4F'],['Turquesa','#13808A'],['Vinho','#8C2340'],['Roxo','#5B3A9E'],['Laranja','#C2571B'],['Grafite','#3A4250']];
+function vCores(){const sw=(c,n)=>`<button class="cor${(C.cor||'')==c?' on':''}" onclick="setCor('${c}')" aria-label="${n}" title="${n}"><span style="background:${c||'#16233A'}"></span><small>${n}</small></button>`;
+ const lg=(C.cores||[]).filter(corOk);
+ return `<div class="c"><h2>Cores do <i>app</i></h2><p class="m" style="margin-bottom:10px">Mudam o app, o link do cliente e o PDF.${lg.length?' As primeiras vieram da sua logo.':' Envie a logo em Ajustes e o app sugere as cores dela.'}</p>
+ ${lg.length?`<p class="lbl">Da sua logo</p><div class="cores">${lg.map((c,i)=>sw(c,'Logo '+(i+1))).join('')}</div>`:''}<p class="lbl">Outras</p><div class="cores">${PRESET.map(p=>sw(p[1],p[0])).join('')}</div>
+ <label class="m" style="display:flex;gap:10px;align-items:center;margin-top:10px">Escolher outra cor<input type="color" value="${corOk(C.cor)?C.cor:'#16233A'}" onchange="setCor(this.value)" style="width:52px;height:38px;padding:2px;margin:0"></label></div>`}
+async function setCor(c){C.cor=corOk(c)?c.toLowerCase():'';aplicaCor();await saveC();render();toast(C.cor?'Cor aplicada.':'Voltou para o marinho.')}
 function foot(){const f=$('#foot');if(f)f.textContent=''}   /* cidades só no PDF */
 function hstats(){const e=$('#hs');if(!e)return;const t=today(),hoje=B.filter(b=>b.status=='aprovado'&&b.date==t),pend=B.filter(b=>(b.status||'pendente')=='pendente'),nv=pend.filter(b=>!b.viewedAt),vis=pend.filter(b=>b.viewedAt);
  e.innerHTML=`<button onclick="goF('aprovado')"><b>${hoje.length}</b><span>serviço${hoje.length==1?'':'s'} hoje</span></button><button onclick="goF('pendente')"><b>${vis.length}</b><span>viram e não aprovaram</span></button><button onclick="goF('pendente')"><b>${nv.length}</b><span>ainda não abriram</span></button>`}
@@ -341,7 +373,7 @@ function loadJsPDF(){if(window.jspdf)return Promise.resolve(window.jspdf);return
 function imgData(src,w,h,bg,png){return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}const k=Math.min(w/im.width,h/im.height);x.drawImage(im,(w-im.width*k)/2,(h-im.height*k)/2,im.width*k,im.height*k);ok(png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9))};im.onerror=()=>ok(null);im.src=src})}
 const pr=v=>'R$ '+(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 async function makePdf(b){
- const {jsPDF}=await loadJsPDF(),d=new jsPDF({unit:'mm',format:'a4'}),W=210,M=16,NAV=[22,35,58],SIL=[185,195,207],MU=[92,113,137],TX=[22,35,58];
+ const {jsPDF}=await loadJsPDF(),d=new jsPDF({unit:'mm',format:'a4'}),W=210,M=16,NAV=pdfNav(),SIL=[185,195,207],MU=[92,113,137],TX=[22,35,58];
  const logo=await imgData(LOGO(),420,394,null,true);
  const num=b.num?'Nº '+String(b.num).padStart(4,'0'):'',dt=b.created>1e9?new Date(b.created).toLocaleDateString('pt-BR'):fd(today());
  // topo marinho
@@ -605,7 +637,7 @@ async function markRem(id){try{await updateDoc(oref(id),{lembrado:true,lembradoE
 function vAj(){
  const bl=(C.blocked||[]).filter(d=>d>=today()).sort();
  const up=[];for(let n=0;n<120;n++){const x=new Date(today()+'T12:00');x.setDate(x.getDate()+n);const k=iso(x),h=holName(k),w=x.getDay();if(h&&w>0&&w<6)up.push(`${fd(k).slice(0,5)} ${h}`)}
- return `${vPerfil()}<div class="c"><h2>Instalar como aplicativo</h2>${instCard()}</div><div class="c"><h2>Aparência</h2><p class="m" style="margin-bottom:10px">Vale para este celular. O cliente também pode trocar no orçamento dele.</p><div class="seg" data-th>${['auto','light','dark'].map(t=>`<button data-t="${t}" class="${getTheme()==t?'on':''}" onclick="setTheme('${t}')">${THI[t]}${THN[t]}</button>`).join('')}</div></div>
+ return `${vPerfil()}${vCores()}<div class="c"><h2>Instalar como aplicativo</h2>${instCard()}</div><div class="c"><h2>Aparência</h2><p class="m" style="margin-bottom:10px">Vale para este celular. O cliente também pode trocar no orçamento dele.</p><div class="seg" data-th>${['auto','light','dark'].map(t=>`<button data-t="${t}" class="${getTheme()==t?'on':''}" onclick="setTheme('${t}')">${THI[t]}${THN[t]}</button>`).join('')}</div></div>
  <div class="c"><h2>Agenda do <i>cliente</i></h2><p class="m" style="margin-bottom:10px">O cliente escolhe o dia no calendário. Domingos e feriados já ficam fechados. Bloqueie aqui folgas ou feriados da sua cidade.</p><div class="row2" style="margin-bottom:10px"><label class="m" style="flex:1">Serviços por dia<input type="number" min="1" max="20" value="${esc(MD())}" onchange="C.maxdia=Math.max(1,Number(this.value)||2);saveC()" style="margin:4px 0 0"></label><label class="m" style="flex:1;display:flex;gap:8px;align-items:center"><input type="checkbox" ${C.sab?'checked':''} onchange="C.sab=this.checked;saveC();render()" style="width:auto;margin:0"> Atende sábado</label></div><div class="row2"><input type="date" id="nd" min="${today()}"><button class="sm" onclick="addDay()">Bloquear dia</button></div><div class="days">${bl.length?bl.map(d=>`<button class="dy" onclick="rmDay('${d}')" aria-label="Desbloquear ${fd(d)}">${fd(d)} ×</button>`).join(''):'<span class="m">Nenhum dia bloqueado.</span>'}</div>${up.length?`<p class="m" style="font-size:.8rem">Feriados já fechados nos próximos meses: ${up.join(' · ')}.</p>`:''}</div>
  <div class="c"><h2>Cidades atendidas</h2><p class="m" style="margin-bottom:10px">Aparecem como sugestão ao digitar a cidade do cliente.</p><div class="days" style="margin-top:0">${(C.cities||[]).map((c,i)=>`<button class="dy" onclick="rmCity(${i})" aria-label="Remover ${esc(c)}">${esc(c)} ×</button>`).join('')}</div><div class="row2"><input id="ncid" placeholder="Nova cidade"><button class="sm" onclick="addCity()">Adicionar</button></div></div>
  <div class="c"><h2>Tabela de preços</h2><p class="m" style="margin-bottom:10px">Só aparecem no orçamento os serviços com valor. Preencha "Promo" para mostrar o preço normal riscado; deixe vazio para tirar a promoção.</p><div class="ph2"><span>Serviço</span><span>Normal R$</span><span>Promo R$</span><span></span></div>${REG&&!Object.keys(REG).length?'<p class="m" style="font-size:.8rem">A média da região aparece aqui quando houver pelo menos 3 empresas da sua cidade ou estado usando o app.</p>':''}${C.prices.map((p,i)=>`<div class="p"><input value="${esc(p.name)}" onchange="C.prices[${i}].name=this.value;saveC()" aria-label="Nome"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="R$" value="${esc(p.price)}" onchange="C.prices[${i}].price=this.value;saveC()" aria-label="Valor normal"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="—" value="${esc(p.promo||'')}" onchange="C.prices[${i}].promo=this.value;saveC()" aria-label="Valor promocional"><button onclick="rmP(${i})" aria-label="Remover">×</button></div>${regTxt(p)}`).join('')}<button class="btn ghost" onclick="addP()">Adicionar serviço</button><button class="sm" style="margin-top:10px" onclick="clearPromo()">Encerrar todas as promoções</button></div>
@@ -619,8 +651,8 @@ function rmCity(i){C.cities.splice(i,1);saveC();render()}
 function addP(){C.prices.push({id:Date.now(),name:'',price:'',promo:''});saveC();render()}
 function rmP(i){C.prices.splice(i,1);saveC();render()}
 function clearPromo(){C.prices.forEach(p=>p.promo='');saveC();render();toast('Promoções encerradas.')}
-function setLogo(f){if(f)shrink(f,300,.85,u=>{C.logo=u;saveC();head();toast('Logo atualizada.')})}
-Object.assign(window,{instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity,cobrar,entrar,cadastrar,esqueci,sair,trocaSenha,setPerfil,usarLocal,copiarPix,admLiberar,admBloquear,admExcluir,admPlat,admVisto,admTab,compartilhar});
+function setLogo(f){if(f)shrink(f,300,.85,async u=>{C.logo=u;C.cores=await coresLogo(u);const nova=!corOk(C.cor)&&C.cores.length;if(nova)C.cor=C.cores[0];await saveC();head();render();toast(nova?'Logo atualizada, e o app pegou a cor dela. Dá para trocar em Cores do app.':'Logo atualizada.')})}
+Object.assign(window,{instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity,cobrar,setCor,entrar,cadastrar,esqueci,sair,trocaSenha,setPerfil,usarLocal,copiarPix,admLiberar,admBloquear,admExcluir,admPlat,admVisto,admTab,compartilhar});
 Object.defineProperty(window,'act',{get:()=>act,set:v=>{act=v}});
 /* ================= plataforma: contas, assinatura e painel do dono ================= */
 const FN=window.FN_URL||'';            // endereço das funções (assinar e aviso de pagamento) depois de publicadas
