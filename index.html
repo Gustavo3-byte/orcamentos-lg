@@ -613,7 +613,7 @@ function addP(){C.prices.push({id:Date.now(),name:'',price:'',promo:''});saveC()
 function rmP(i){C.prices.splice(i,1);saveC();render()}
 function clearPromo(){C.prices.forEach(p=>p.promo='');saveC();render();toast('Promoções encerradas.')}
 function setLogo(f){if(f)shrink(f,300,.85,u=>{C.logo=u;saveC();head();toast('Logo atualizada.')})}
-Object.assign(window,{instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity,entrar,cadastrar,esqueci,sair,trocaSenha,setPerfil,usarLocal,copiarPix,admLiberar,admBloquear,admPlat,admVisto,admTab});
+Object.assign(window,{instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity,entrar,cadastrar,esqueci,sair,trocaSenha,setPerfil,usarLocal,copiarPix,admLiberar,admBloquear,admExcluir,admPlat,admVisto,admTab,compartilhar});
 Object.defineProperty(window,'act',{get:()=>act,set:v=>{act=v}});
 /* ================= plataforma: contas, assinatura e painel do dono ================= */
 const FN=window.FN_URL||'';            // endereço das funções (assinar e aviso de pagamento) depois de publicadas
@@ -705,15 +705,30 @@ function vAdm(){if(!ADMD){loadAdm().then(()=>{if(tab=='adm')render()});return '<
    <label class="m">Link de pagamento (só se as funções automáticas não estiverem ligadas)<input id="pu" type="url" placeholder="https://" value="${esc(PLAT.pagarUrl||'')}"></label>
    <label class="m">WhatsApp do suporte<input id="pw2" type="tel" value="${esc(PLAT.wa||'')}"></label><button class="btn" onclick="admPlat()">Salvar</button></div>`;
  const now=Date.now();
- return tabs+(ADMD.emp.length?ADMD.emp.map(e=>{const p=e.perfil,lib=(e.status=='teste'||e.status=='ativa')&&ms(e.ate)>now,id=esc(e.id);
+ const share=`<div class="c"><h2>Convidar <i>empresas</i></h2><p class="m" style="margin-bottom:10px">Mande o link do app para quem quiser assinar. A pessoa cria a conta e aparece aqui.</p><div class="acts"><button class="sm go" onclick="compartilhar()">Compartilhar link</button><button class="sm" onclick="compartilhar('wa')">Mandar no WhatsApp</button><button class="sm" onclick="compartilhar('copiar')">Copiar link</button></div></div>`;
+ return tabs+share+(ADMD.emp.length?ADMD.emp.map(e=>{const p=e.perfil,lib=(e.status=='teste'||e.status=='ativa')&&ms(e.ate)>now,id=esc(e.id);
   return `<div class="c adm"><div class="ch"><b>${esc(p.nome||e.nome||'Sem nome')}</b><span class="tag ${lib?'aprovado':e.status=='bloqueada'?'perdido':'pendente'}">${esc(STP[e.status]||e.status)}${lib?' até '+fdt(e.ate):ms(e.ate)?' · venceu '+fdt(e.ate):''}</span></div>
   <p class="m">${esc([p.cidade||e.cidade,p.uf||e.uf].filter(Boolean).join(' - '))} · ${esc(e.email||'')}${p.wa?' · '+esc(p.wa):''}</p><p class="m" style="font-size:.8rem">Cadastro em ${new Date(e.criado||0).toLocaleDateString('pt-BR')}${e.asaas&&e.asaas.sub?' · assinatura no Asaas':''}</p>
-  <div class="acts"><input class="sm2" id="td${id}" type="number" min="1" max="90" value="7" aria-label="Dias de teste"><button class="sm" onclick="admLiberar('${id}','teste')">Dar teste (dias)</button><button class="sm" onclick="admLiberar('${id}','mes')">+30 dias pagos</button>${e.status!='bloqueada'?`<button class="sm del" onclick="admBloquear('${id}')">Bloquear</button>`:''}</div></div>`}).join(''):'<div class="c"><p class="m">Nenhuma empresa cadastrada ainda.</p></div>')}
+  <div class="acts"><input class="sm2" id="td${id}" type="number" min="1" max="90" value="7" aria-label="Dias de teste"><button class="sm" onclick="admLiberar('${id}','teste')">Dar teste (dias)</button><button class="sm" onclick="admLiberar('${id}','mes')">+30 dias pagos</button>${e.status!='bloqueada'?`<button class="sm del" onclick="admBloquear('${id}')">Bloquear</button>`:''}${e.id!=EID?`<button class="sm del" onclick="admExcluir('${id}')">${ADEL==e.id?'Toque de novo para excluir tudo':'Excluir empresa'}</button>`:''}</div>${ADEL==e.id?'<p class="m" style="font-size:.8rem;color:var(--er);margin-top:6px">Apaga a empresa, os orçamentos, a tabela e a agenda dela. Não dá para desfazer.</p>':''}</div>`}).join(''):'<div class="c"><p class="m">Nenhuma empresa cadastrada ainda.</p></div>')}
 async function admLiberar(id,t){const e=ADMD.emp.find(x=>x.id==id);if(!e)return;const now=Date.now();let u;
  if(t=='teste'){const n=Math.min(90,Math.max(1,Number($('#td'+id).value)||7));u={status:'teste',ate:Timestamp.fromMillis(now+n*864e5)}}
  else u={status:'ativa',ate:Timestamp.fromMillis(Math.max(now,e.status=='ativa'?ms(e.ate):0)+30*864e5)};
  try{await updateDoc(doc(db,'empresas',id),u);Object.assign(e,u);render();toast(t=='teste'?'Teste liberado até '+fdt(u.ate)+'.':'Liberado até '+fdt(u.ate)+'.')}catch(x){toast('Não consegui salvar.')}}
 async function admBloquear(id){const e=ADMD.emp.find(x=>x.id==id);try{await updateDoc(doc(db,'empresas',id),{status:'bloqueada'});e.status='bloqueada';render();toast('Empresa bloqueada.')}catch(x){toast('Não consegui salvar.')}}
+let ADEL=null;
+const appLink=()=>location.origin+location.pathname;
+const convite=()=>'Conheça o LG Orçamento Higienização: orçamentos de higienização prontos no WhatsApp, com agenda, retornos e PDF. Crie a conta da sua empresa aqui:';
+async function compartilhar(m){const u=appLink(),t=convite();
+ if(m=='wa'){const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(t+'\n'+u);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();return}
+ if(m!='copiar'&&navigator.share){try{await navigator.share({title:'LG Orçamento Higienização',text:t,url:u});return}catch(e){if(e&&e.name=='AbortError')return}}
+ try{await navigator.clipboard.writeText(t+'\n'+u);toast('Link copiado. É só colar na conversa.')}catch(e){toast('Link do app: '+u)}}
+async function admExcluir(id){if(id==EID)return toast('Você não pode excluir a sua própria empresa.');if(ADEL!==id){ADEL=id;render();return}ADEL=null;
+ const e=ADMD.emp.find(x=>x.id==id),nm=(e&&(e.perfil.nome||e.nome))||'empresa';toast('Excluindo '+nm+'…');
+ try{const os=await getDocs(collection(db,'empresas',id,'orcamentos'));for(const d of os.docs)await deleteDoc(d.ref);
+  const al=await getDocs(query(collection(db,'alertas'),where('eid','==',id)));for(const d of al.docs)await deleteDoc(d.ref);
+  for(const r of [doc(db,'empresas',id,'config','main'),doc(db,'empresas',id,'config','agenda'),doc(db,'perfis',id),doc(db,'precos',id)])await deleteDoc(r);
+  await deleteDoc(doc(db,'empresas',id));ADMD.emp=ADMD.emp.filter(x=>x.id!=id);ADMD.al=ADMD.al.filter(x=>x.eid!=id);ALN=ADMD.al.filter(x=>!x.visto).length;render();toast(nm+' foi excluída.')}
+ catch(x){console.error(x);toast('Não consegui excluir tudo. Confira se as regras novas do banco foram coladas no Firebase.');loadAdm().then(render)}}
 async function admVisto(id){try{await updateDoc(doc(db,'alertas',id),{visto:true});const a=ADMD.al.find(x=>x.id==id);if(a)a.visto=true;ALN=ADMD.al.filter(x=>!x.visto).length;render()}catch(x){toast('Não consegui salvar.')}}
 async function admPlat(){const v=Number($('#pv').value),u=$('#pu').value.trim();if(u&&!/^https:\/\//.test(u))return toast('O link precisa começar com https://');
  PLAT={...PLAT,valor:v>0?Math.round(v*100)/100:0,pagarUrl:u,wa:$('#pw2').value.trim()};try{await setDoc(doc(db,'plataforma','config'),PLAT);toast('Salvo.')}catch(x){toast('Não consegui salvar.')}}
