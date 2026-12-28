@@ -173,6 +173,15 @@ body:has(.tbar:not([hidden])) .w{padding-bottom:110px}
 @media print{:root{color-scheme:light}}
 #toast{z-index:20;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%}
 #toast.on{opacity:1}
+/* barra de abas: ícone + nome, cada aba na sua coluna (não encavala com letra grande) */
+nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;overflow:visible}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;font:600 .68rem/1.1 var(--sans);overflow:hidden}
+nav button svg{width:22px;height:22px;flex-shrink:0}
+nav button span.t{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav button .bdg{position:absolute;top:2px;right:calc(50% - 22px)}
+.flt{flex-wrap:wrap;overflow:visible}
+.hd .thm span{display:none}.hd .thm{padding:8px}
+.hd.ph0 h1{font-size:1.25rem}
 </style>
 </head>
 <body>
@@ -449,7 +458,8 @@ function go(t){tab=t;delId=null;act=null;render();scrollTo(0,0)}
 const doneDay=b=>b.doneAt||b.date||'';
 const ret=()=>B.filter(b=>b.status=='realizado'&&doneDay(b)&&!b.lembrado).map(b=>({b,due:addM(doneDay(b),6)})).sort((x,y)=>x.due<y.due?-1:1);
 const dueSoon=()=>ret().filter(r=>dayDiff(r.due,today())<=30).length;
-function navBar(){const n=dueSoon();$('#nav').innerHTML=[['novo',D.edit?'Editando':'Novo'],['hist','Orçamentos'],['ret','Retornos'+(n?`<span class="bdg">${n}</span>`:'')],['aj','Ajustes'],...(ADM?[['adm','Painel'+(ALN?`<span class="bdg">${ALN}</span>`:'')]]:[])].map(a=>`<button class="${tab==a[0]?'on':''}" onclick="go('${a[0]}')">${a[1]}</button>`).join('')}
+const NVI={"novo": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>", "hist": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01\"/></svg>", "ret": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5\"/></svg>", "aj": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>", "adm": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6\"/></svg>"};
+function navBar(){const n=dueSoon();$('#nav').innerHTML=[['novo',D.edit?'Editando':'Novo'],['hist','Orçamentos'],['ret','Retornos'+(n?`<span class="bdg">${n}</span>`:'')],['aj','Ajustes'],...(ADM?[['adm','Painel'+(ALN?`<span class="bdg">${ALN}</span>`:'')]]:[])].map(a=>`<button class="${tab==a[0]?'on':''}" onclick="go('${a[0]}')" aria-label="${a[1].replace(/<[^>]*>/g,'')}">${NVI[a[0]]||''}<span class="t">${a[1]}</span></button>`).join('')}
 function render(){
  navBar();hstats();
  $('#app').innerHTML=planoAviso()+(tab=='novo'?vNovo():tab=='hist'?vHist():tab=='ret'?vRet():tab=='adm'?vAdm():vAj());
