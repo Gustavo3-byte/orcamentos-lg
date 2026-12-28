@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16233A">
-<title>LG Premium Hygiene</title>
+<title>LG Orçamento Higienização</title>
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="LG Orçamentos">
-<script>try{var t=localStorage.getItem('lgtema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="apple-mobile-web-app-title" content="LG Orçamento">
+<script>try{var t=localStorage.getItem('orctema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
@@ -61,6 +61,10 @@ s{color:var(--mu);font-weight:400}
 .sm{padding:9px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:500 .85rem var(--sans);cursor:pointer}
 .sm.del{color:var(--er)}.sm.go{background:var(--ac);color:var(--acTx);border-color:var(--ac)}
 .ia{margin-top:12px;padding:12px;border:1px dashed var(--bd);border-radius:12px;background:var(--bg)}.ia .r:first-of-type{border-top:0}
+.aviso{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--warnBg);color:var(--warnTx);font-size:.88rem;font-weight:600}
+.aviso.ok{background:var(--okBg);color:var(--okTx)}
+.reg{display:block;font-size:.74rem;color:var(--mu);margin:-4px 0 8px 2px}.reg b{color:var(--tx)}
+.adm .r{align-items:flex-start}.adm .acts{margin-top:8px}.adm input.sm2{width:70px;margin:0;padding:8px}
 .ph{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ph div{position:relative}
 .ph img{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block}
 .ph button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--er);color:#fff}
@@ -169,17 +173,30 @@ body:has(.tbar:not([hidden])) .w{padding-bottom:110px}
 @media print{:root{color-scheme:light}}
 #toast{z-index:20;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%}
 #toast.on{opacity:1}
+/* barra de abas: ícone + nome, cada aba na sua coluna (não encavala com letra grande) */
+nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;overflow:visible}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;font:600 .68rem/1.1 var(--sans);overflow:hidden}
+nav button svg{width:22px;height:22px;flex-shrink:0}
+nav button span.t{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav button .bdg{position:absolute;top:2px;right:calc(50% - 22px)}
+.flt{flex-wrap:wrap;overflow:visible}
+.hd .thm span{display:none}.hd .thm{padding:8px}
+.hd.ph0 h1{font-size:1.25rem}
 </style>
 </head>
 <body>
 <header id="hd"></header>
-<div class="w"><nav id="nav"></nav><main id="app"></main><p class="foot">SANTA INÊS · SANTA LUZIA E REGIÃO</p></div>
+<div class="w"><nav id="nav"></nav><main id="app"></main><p class="foot" id="foot"></p></div>
 <div id="toast" role="status"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-const cfg={apiKey:"AIzaSyB8IDaTmMorQEnAmwik8zhjKcPV31z32rc",authDomain:"lg-premium-hygiene.firebaseapp.com",projectId:"lg-premium-hygiene",storageBucket:"lg-premium-hygiene.firebasestorage.app",messagingSenderId:"647945120683",appId:"1:647945120683:web:e53886c2819d4399dfc0ee"};
-const fbApp=initializeApp(cfg),db=getFirestore(fbApp);
+import {getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,collection,onSnapshot,query,where,orderBy,limit,Timestamp,writeBatch,connectFirestoreEmulator} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+/* Projeto Firebase da plataforma (várias empresas). Trocar pelos dados do projeto novo antes de publicar. */
+const cfg=window.FB_CFG||{apiKey:"AIzaSyDGxxzko6QRFxL5oLP2ZIaxA7NNCH4e7UY",authDomain:"orcamentos-plataforma.firebaseapp.com",projectId:"orcamentos-plataforma",storageBucket:"orcamentos-plataforma.firebasestorage.app",messagingSenderId:"687437263016",appId:"1:687437263016:web:a1153f2c6062f9d602129d"};
+const fbApp=initializeApp(cfg),db=getFirestore(fbApp),auth=getAuth(fbApp);
+const EMU=new URLSearchParams(location.search).has('emu')&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+if(EMU){connectFirestoreEmulator(db,location.hostname,8080);connectAuthEmulator(auth,'http://'+location.hostname+':9099',{disableWarnings:true})}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const R=v=>'R$ '+(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -187,24 +204,39 @@ const fd=d=>d?d.split('-').reverse().join('/'):'';
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const addM=(d,n)=>{const [y,m,dd]=d.split('-').map(Number),t=new Date(y,m-1+n,dd);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const dayDiff=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
-const Q=new URLSearchParams(location.search).get('o');
-const DEF=[{id:1,name:'Sofá retrátil 2 lugares',price:250},{id:2,name:'Sofá retrátil 3 lugares',price:''},{id:3,name:'Sofá de canto',price:''},{id:4,name:'Colchão solteiro',price:''},{id:5,name:'Colchão casal',price:''},{id:6,name:'Poltrona',price:''}];
+/* conta da LG na plataforma: links antigos (?o= sem empresa) abrem nela */
+const LG_EID=window.LG_EID||'EWsrDE6damaPUtTJtmOjJSMHyC63';
+const QS=new URLSearchParams(location.search),Q=QS.get('o'),QE=QS.get('e')||(Q?LG_EID:null);
+/* catálogo inicial de toda empresa nova (todos com desenho). Item fora desta lista gera alerta para o dono da plataforma. */
+const CAT=['Sofá 2 lugares','Sofá 3 lugares','Sofá retrátil 2 lugares','Sofá retrátil 3 lugares','Sofá de canto','Poltrona','Cadeira','Puff','Almofada','Colchão solteiro','Colchão casal','Colchão queen','Colchão king','Cabeceira','Tapete'];
+const DEF=CAT.map((n,i)=>({id:i+1,name:n,price:'',promo:''}));
 const ST={pendente:'Aguardando',aprovado:'Aprovado',realizado:'Realizado',perdido:'Perdido'};
 const fresh=()=>({q:{},extra:[],photos:[],n:'',t:'',cid:'',e:'',o:'',disc:false,pct:'',why:'',edit:null,date:'',st:''});
-let C={prices:DEF,slots:[],blocked:[],cities:['Santa Inês','Santa Luzia'],pass:'12345',logo:''},B=[],tab='novo',D=fresh(),delId=null,pick='',flt='todos',fcid='todas',act=null,calM=0;
+/* C = configuração da empresa. Os campos de PUB ficam em perfis/{empresa} (o cliente final lê); o resto em empresas/{empresa}/config/main. */
+const PUB=['nome','wa','cities','uf','cidade','lat','lng','logo','pix','aval','blocked','maxdia','sab'];
+let C={prices:DEF,slots:[],blocked:[],cities:[],logo:'',nome:'',wa:'',uf:'',cidade:'',pix:'',aval:'',maxdia:2,sab:false},B=[],tab='novo',D=fresh(),delId=null,pick='',flt='todos',fcid='todas',act=null,calM=0;
 const THI={auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',light:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>',dark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'};
 const THN={auto:'Automático',light:'Claro',dark:'Escuro'};
-function getTheme(){try{const t=localStorage.getItem('lgtema');return t==='light'||t==='dark'?t:'auto'}catch(e){return 'auto'}}
-function setTheme(t){const r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;try{t==='auto'?localStorage.removeItem('lgtema'):localStorage.setItem('lgtema',t)}catch(e){}
+let U=null,EID='',E=null,ADM=false,PLAT={};
+const eref=(...p)=>doc(db,'empresas',EID,...p),oref=id=>eref('orcamentos',id);
+const ms=t=>t&&t.toMillis?t.toMillis():Number(t)||0;
+/* liberada = você (dono da plataforma) liberou teste ou mensalidade e a data ainda não passou */
+const liberada=()=>!!E&&(E.status=='teste'||E.status=='ativa')&&ms(E.ate)>Date.now();
+const diasRest=()=>Math.ceil((ms(E&&E.ate)-Date.now())/864e5);
+const NOME=()=>C.nome||'Sua empresa',UF=()=>C.uf||'',WA=()=>{let n=String(C.wa||'').replace(/\D/g,'');if(n&&n.length<=11)n='55'+n;return n};
+const cliLink=b=>location.origin+location.pathname+'?e='+encodeURIComponent(EID)+'&o='+encodeURIComponent(b.id);
+const cityUF=c=>c?c+(UF()?' - '+UF():''):'';
+function getTheme(){try{const t=localStorage.getItem('orctema');return t==='light'||t==='dark'?t:'auto'}catch(e){return 'auto'}}
+function setTheme(t){const r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;try{t==='auto'?localStorage.removeItem('orctema'):localStorage.setItem('orctema',t)}catch(e){}
  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#0E1828':'#16233A';
  document.querySelectorAll('.thm').forEach(b=>b.outerHTML=thBtn());document.querySelectorAll('.seg[data-th] button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
 /* ---------- app instalável (PWA) ---------- */
 let INST=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;const c=$('#inst');if(c)c.innerHTML=instInner()});
-addEventListener('appinstalled',()=>{INST=null;toast('App instalado! Procure o ícone LG na tela inicial.');const c=$('#inst');if(c)c.innerHTML=instInner()});
+addEventListener('appinstalled',()=>{INST=null;toast('App instalado! Procure o ícone na tela inicial.');const c=$('#inst');if(c)c.innerHTML=instInner()});
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 function instInner(){if(isApp())return '<p class="m">Você já está usando o app instalado. 👍</p>';
- if(INST)return '<p class="m" style="margin-bottom:10px">Coloca o ícone LG na tela do celular e abre em tela cheia, sem a barra do navegador.</p><button class="btn" onclick="instalar()">Instalar app</button>';
+ if(INST)return '<p class="m" style="margin-bottom:10px">Coloca o ícone na tela do celular e abre em tela cheia, sem a barra do navegador.</p><button class="btn" onclick="instalar()">Instalar app</button>';
  if(/iphone|ipad|ipod/i.test(navigator.userAgent))return '<p class="m">No iPhone: abra este site no <b>Safari</b>, toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar à Tela de Início</b>.</p>';
  return '<p class="m">No Android: abra no <b>Chrome</b>, toque nos <b>3 pontinhos</b> e em <b>Instalar app</b> (ou "Adicionar à tela inicial").</p>'}
 const instCard=()=>`<div id="inst">${instInner()}</div>`;
@@ -212,14 +244,30 @@ async function instalar(){if(!INST)return;INST.prompt();try{await INST.userChoic
 function cycleTheme(){const o=['auto','light','dark'],t=o[(o.indexOf(getTheme())+1)%3];setTheme(t);toast('Tema: '+THN[t]+(t==='auto'?' (segue o celular)':''))}
 const thBtn=()=>{const t=getTheme();return `<button class="thm noprint" onclick="cycleTheme()" aria-label="Tema: ${THN[t]}. Toque para trocar">${THI[t]}<span>${THN[t]}</span></button>`};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),Math.max(3000,m.length*65))}
-async function loadC(){try{const s=await getDoc(doc(db,'config','main'));if(s.exists())Object.assign(C,s.data())}catch(e){toast('Sem conexão com o banco de dados.')}if(!Array.isArray(C.slots))C.slots=[];if(!Array.isArray(C.blocked))C.blocked=[];if(!Array.isArray(C.cities)||!C.cities.length)C.cities=['Santa Inês','Santa Luzia']}
-async function saveC(){try{await setDoc(doc(db,'config','main'),C)}catch(e){toast('Não consegui salvar.')}}
-const natal=()=>{const d=new Date(),m=d.getMonth(),dd=d.getDate();return m==11||(m==0&&dd<=6)};
-const LOGO=()=>natal()?'logo-natal.png':C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo.png';
-function head(sub){const l=LOGO();
- if(sub)return $('#hd').innerHTML=`<div class="hd"><img src="${l}" alt="LG Premium Hygiene"><div><h1>${sub}</h1><p>Higienização especializada</p></div>${thBtn()}</div>`;
+async function loadC(eid){try{const [a,b]=await Promise.all([getDoc(doc(db,'perfis',eid)),U&&U.uid==eid?getDoc(eref('config','main')):Promise.resolve(null)]);if(a.exists())Object.assign(C,a.data());if(b&&b.exists())Object.assign(C,b.data())}catch(e){toast('Sem conexão com o banco de dados.')}if(!Array.isArray(C.slots))C.slots=[];if(!Array.isArray(C.blocked))C.blocked=[];if(!Array.isArray(C.cities))C.cities=[];if(!Array.isArray(C.prices))C.prices=DEF}
+async function saveC(){if(!EID)return;const pub={},pri={};Object.keys(C).forEach(k=>(PUB.includes(k)?pub:pri)[k]=C[k]);
+ try{const w=writeBatch(db);w.set(doc(db,'perfis',EID),pub);w.set(eref('config','main'),pri);w.set(doc(db,'precos',EID),precoDoc());await w.commit();alertas()}catch(e){toast('Não consegui salvar.')}}
+/* preços desta empresa para a média da região (só aparece para outras empresas como média de 3 ou mais) */
+const pkey=n=>{const a=artKey(n);return a.k||'x-'+norm(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')};
+function precoDoc(){const it={};C.prices.forEach(p=>{const v=Number(p.price);if(v>0&&p.name.trim())it[pkey(p.name)]=v});return {uf:UF(),ck:cityKey(C.cidade),cidade:C.cidade||'',lat:Number(C.lat)||null,lng:Number(C.lng)||null,it,at:Date.now()}}
+/* item fora do catálogo: avisa o dono da plataforma, dizendo se o app tem desenho para ele */
+let CATN=null;
+function alertas(){C.prices.forEach(p=>{const n=(p.name||'').trim();if(!CATN)CATN=new Set(CAT.map(norm));if(n.length<3||CATN.has(norm(n)))return;const a=artKey(n),id=EID+'_'+pkey(n).slice(0,80);
+ setDoc(doc(db,'alertas',id),{eid:EID,empresa:NOME(),item:n,temImagem:!!a.k,imagem:a.k||'',preco:Number(p.price)||0,criado:Date.now(),visto:false}).catch(()=>{})})}
+/* média da região: mesma cidade se houver 3 ou mais empresas; senão, o estado */
+let REG=null;
+async function loadReg(){REG={};if(!UF())return;try{const s=await getDocs(query(collection(db,'precos'),where('uf','==',UF())));const ck=cityKey(C.cidade),all={},cid={};
+ s.forEach(d=>{if(d.id==EID)return;const x=d.data();for(const k in x.it||{}){(all[k]=all[k]||[]).push(x.it[k]);if(ck&&x.ck==ck)(cid[k]=cid[k]||[]).push(x.it[k])}});
+ const avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length);for(const k in all){if(cid[k]&&cid[k].length>=3)REG[k]={v:avg(cid[k]),n:cid[k].length,onde:C.cidade};else if(all[k].length>=3)REG[k]={v:avg(all[k]),n:all[k].length,onde:UF()}}}catch(e){REG={}}}
+function regTxt(p){if(!REG)return '';const r=REG[pkey(p.name)];if(!r)return '';const v=Number(p.price),d=v>0?Math.round((v-r.v)/r.v*100):0;
+ return `<span class="reg">Média em ${esc(r.onde)}: <b>${R(r.v)}</b> (${r.n} empresas)${v>0?` · você está ${d==0?'na média':Math.abs(d)+'% '+(d>0?'acima':'abaixo')}`:''}</span>`}
+const LOGO=()=>EID===LG_EID?'logo-lg.png':C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-padrao.svg';
+/* no painel de quem assina: logo da empresa ou, sem ela, a da LG (plataforma). Para o cliente final (link e PDF) nunca a da LG. */
+function head(sub){const l=Q||EID===LG_EID?LOGO():C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-lg.png';
+ if(sub)return $('#hd').innerHTML=`<div class="hd"><img src="${l}" alt="${esc(NOME())}"><div><h1>${sub}</h1><p>${esc(C.nome||'Higienização especializada')}</p></div>${thBtn()}</div>`;
  const h=new Date().getHours(),g=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite',dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
- $('#hd').innerHTML=`<div class="hd ph0"><img src="${l}" alt="LG Premium Hygiene"><div style="min-width:0"><p>${esc(dt)}</p><h1>${g}! <i>Bora</i> higienizar</h1></div>${thBtn()}</div><div class="hs" id="hs"></div>`;hstats()}
+ $('#hd').innerHTML=`<div class="hd ph0"><img src="${l}" alt="${esc(NOME())}"><div style="min-width:0"><p>${C.nome?esc(C.nome):esc(dt)}</p><h1>${g}! <i>Bora</i> higienizar</h1></div>${thBtn()}</div><div class="hs" id="hs"></div>`;hstats();foot()}
+function foot(){const f=$('#foot');if(f)f.textContent=(C.cities||[]).length?C.cities.join(' · ').toUpperCase()+' E REGIÃO':''}
 function hstats(){const e=$('#hs');if(!e)return;const t=today(),hoje=B.filter(b=>b.status=='aprovado'&&b.date==t),pend=B.filter(b=>(b.status||'pendente')=='pendente'),nv=pend.filter(b=>!b.viewedAt),vis=pend.filter(b=>b.viewedAt);
  e.innerHTML=`<button onclick="goF('aprovado')"><b>${hoje.length}</b><span>serviço${hoje.length==1?'':'s'} hoje</span></button><button onclick="goF('pendente')"><b>${vis.length}</b><span>viram e não aprovaram</span></button><button onclick="goF('pendente')"><b>${nv.length}</b><span>ainda não abriram</span></button>`}
 function shrink(f,max,q,cb){const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL('image/jpeg',q))};im.src=u}
@@ -231,20 +279,20 @@ const saved=b=>(b.items||[]).reduce((a,i)=>a+(i.full>i.price?(i.full-i.price)*i.
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
 const HC={};
-function hol(y){if(HC[y])return HC[y];const H={},F={'01-01':'Confraternização Universal','04-21':'Tiradentes','05-01':'Dia do Trabalho','07-28':'Adesão do Maranhão','09-07':'Independência','10-12':'N. Sra. Aparecida','11-02':'Finados','11-15':'Proclamação da República','11-20':'Consciência Negra','12-25':'Natal'};
- for(const k in F)H[y+'-'+k]=F[k];const e=easter(y),mv=[[-48,'Carnaval'],[-47,'Carnaval'],[-2,'Sexta-feira Santa'],[60,'Corpus Christi']];
+function hol(y){if(HC[y])return HC[y];const H={},F={'01-01':'Confraternização Universal','04-21':'Tiradentes','05-01':'Dia do Trabalho','09-07':'Independência','10-12':'N. Sra. Aparecida','11-02':'Finados','11-15':'Proclamação da República','11-20':'Consciência Negra','12-25':'Natal'};
+ if(UF()=='MA')F['07-28']='Adesão do Maranhão';for(const k in F)H[y+'-'+k]=F[k];const e=easter(y),mv=[[-48,'Carnaval'],[-47,'Carnaval'],[-2,'Sexta-feira Santa'],[60,'Corpus Christi']];
  mv.forEach(([n,t])=>{const d=new Date(e);d.setDate(d.getDate()+n);H[iso(d)]=t});return HC[y]=H}
 const holName=d=>hol(+d.slice(0,4))[d]||'';
 const tomorrow=()=>{const d=new Date(today()+'T12:00');d.setDate(d.getDate()+1);return iso(d)};
 /* agenda: no máximo 2 serviços por dia, todos da mesma cidade */
-const MAXDIA=2;let AG={},CLICITY='',CURD='',RS=false,CB=null;
+const MD=()=>Math.max(1,Number(C.maxdia)||2);let AG={},CLICITY='',CURD='',RS=false,CB=null;
 const cityKey=c=>(c||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-function agOk(d,city){const x=AG[d];if(!x||!x.n)return true;if(x.n>=MAXDIA)return false;return !!cityKey(city)&&cityKey(x.city)==cityKey(city)}
+function agOk(d,city){const x=AG[d];if(!x||!x.n)return true;if(x.n>=MD())return false;return !!cityKey(city)&&cityKey(x.city)==cityKey(city)}
 function calcAgenda(){const t=today(),A={};B.forEach(b=>{if(b.status=='aprovado'&&b.date&&b.date>=t){const x=A[b.date]||(A[b.date]={city:b.city||'',n:0});x.n++;if(!x.city&&b.city)x.city=b.city}});return A}
 let agLast='';
-async function syncAgenda(){const A=calcAgenda(),j=JSON.stringify(A);if(j==agLast)return;agLast=j;try{await setDoc(doc(db,'config','agenda'),{days:A,at:Date.now()})}catch(e){agLast=''}}
-async function loadAgenda(){try{const s=await getDoc(doc(db,'config','agenda'));AG=s.exists()&&s.data().days||{}}catch(e){AG={}}}
-function dayOk(d){const w=new Date(d+'T12:00').getDay();return d!=CURD&&d>=tomorrow()&&w>0&&w<6&&!holName(d)&&!(C.blocked||[]).includes(d)&&agOk(d,CLICITY)}
+async function syncAgenda(){const A=calcAgenda(),j=JSON.stringify(A);if(j==agLast)return;agLast=j;try{await setDoc(eref('config','agenda'),{days:A,at:Date.now()})}catch(e){agLast=''}}
+async function loadAgenda(){try{const s=await getDoc(doc(db,'empresas',EID,'config','agenda'));AG=s.exists()&&s.data().days||{}}catch(e){AG={}}}
+function dayOk(d){const w=new Date(d+'T12:00').getDay();return d!=CURD&&d>=tomorrow()&&w>0&&(w<6||!!C.sab)&&!holName(d)&&!(C.blocked||[]).includes(d)&&agOk(d,CLICITY)}
 function drawCal(){
  const el=$('#cal');if(!el)return;const t=new Date(today()+'T12:00'),m=new Date(t.getFullYear(),t.getMonth()+calM,1),y=m.getFullYear(),mo=m.getMonth();
  const nm=m.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),first=m.getDay(),days=new Date(y,mo+1,0).getDate();
@@ -252,13 +300,12 @@ function drawCal(){
  const hs=[];
  for(let d=1;d<=days;d++){const k=iso(new Date(y,mo,d)),w=(first+d-1)%7,h=holName(k),ok=dayOk(k),bl=(C.blocked||[]).includes(k)||!agOk(k,CLICITY),cu=k==CURD;
   if(h&&w>0&&w<6)hs.push(`${String(d).padStart(2,'0')}/${String(mo+1).padStart(2,'0')} ${h}`);
-  g+=cu?`<span class="cd cur" title="Data atual">${d}</span>`:ok?`<button class="cd${pick==k?' on':''}" data-d="${k}" onclick="pickDay('${k}')" aria-label="${fd(k)}">${d}</button>`:`<span class="cd off${w==0||w==6?' we':''}${h?' hol':''}${bl&&!h?' blk':''}" title="${h||(bl?'Sem atendimento':'')}">${d}</span>`}
+  g+=cu?`<span class="cd cur" title="Data atual">${d}</span>`:ok?`<button class="cd${pick==k?' on':''}" data-d="${k}" onclick="pickDay('${k}')" aria-label="${fd(k)}">${d}</button>`:`<span class="cd off${w==0||(w==6&&!C.sab)?' we':''}${h?' hol':''}${bl&&!h?' blk':''}" title="${h||(bl?'Sem atendimento':'')}">${d}</span>`}
  el.innerHTML=`<div class="calh"><button class="sm" onclick="calGo(-1)" ${calM<=0?'disabled':''} aria-label="Mês anterior">‹</button><b>${nm.charAt(0).toUpperCase()+nm.slice(1)}</b><button class="sm" onclick="calGo(1)" ${calM>=2?'disabled':''} aria-label="Próximo mês">›</button></div>
  <div class="calg"><i>D</i><i>S</i><i>T</i><i>Q</i><i>Q</i><i>S</i><i>S</i>${g}</div>
- <p class="m" style="font-size:.78rem;margin-top:8px">Atendemos de segunda a sexta, exceto feriados. Dias riscados já estão com a agenda cheia.${hs.length?' Feriados no mês: '+hs.join(' · ')+'.':''}</p>`}
+ <p class="m" style="font-size:.78rem;margin-top:8px">Atendemos de segunda a ${C.sab?'sábado':'sexta'}, exceto feriados. Dias riscados já estão com a agenda cheia.${hs.length?' Feriados no mês: '+hs.join(' · ')+'.':''}</p>`}
 function calGo(n){calM=Math.max(0,Math.min(2,calM+n));drawCal()}
 /* ---------- página do cliente ---------- */
-const LGWA='5598984756931';
 /* ilustrações dos itens (marinho + prata + bege, desenho próprio) */
 const ART={
  outro:`<svg viewBox="0 0 160 92" aria-hidden="true"><circle cx="80" cy="46" r="32" fill="#E6DED4"/><path d="M80 22l5 14 14 5-14 5-5 14-5-14-14-5 14-5z" fill="#5C7189"/><path d="M108 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#8FA2B8"/></svg>`};
@@ -302,13 +349,13 @@ async function makePdf(b){
  d.setFillColor(...NAV);d.rect(0,0,W,50,'F');d.setFillColor(31,50,82);d.lines([[80,0],[-16,50],[-64,0]],0,0,[1,1],'F',true);d.setDrawColor(...SIL);d.setLineWidth(.35);d.line(80,0,64,50);d.setLineWidth(.15);d.line(84,0,68,50);d.setLineWidth(.6);d.line(0,50,W,50);if(logo)d.addImage(logo,'PNG',M-2,5,42,39.4);
  d.setTextColor(255,255,255);d.setFont('times','bolditalic');d.setFontSize(22);d.text('Orçamento de higienização',W-M,21,{align:'right'});
  d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(...SIL);d.text([num,dt].filter(Boolean).join('  ·  '),W-M,29.5,{align:'right'});
- d.text('HIGIENIZAÇÃO DE ESTOFADOS  ·  SANTA INÊS  ·  SANTA LUZIA',W-M,37,{align:'right'});
+ d.text(['HIGIENIZAÇÃO DE ESTOFADOS',...(C.cities||[]).slice(0,3).map(c=>c.toUpperCase())].join('  ·  '),W-M,37,{align:'right'});
  let y=61;
  // cliente
  const lab=(t,x,yy)=>{d.setFont('helvetica','bold');d.setFontSize(7.5);d.setTextColor(...MU);d.text(t.toUpperCase(),x,yy)};
  lab('Cliente',M,y);lab('Endereço',80,y);lab('Situação',150,y);y+=5.5;
  d.setFont('helvetica','bold');d.setFontSize(11);d.setTextColor(...TX);d.text(d.splitTextToSize(b.name,60),M,y);
- d.setFont('helvetica','normal');d.setFontSize(9.5);d.text(d.splitTextToSize([b.end,b.city?b.city+' - MA':''].filter(Boolean).join(', ')||'-',64),80,y);
+ d.setFont('helvetica','normal');d.setFontSize(9.5);d.text(d.splitTextToSize([b.end,cityUF(b.city)].filter(Boolean).join(', ')||'-',64),80,y);
  const st=b.status||'pendente',stt=st=='aprovado'?'Aprovado'+(b.date?' · '+fd(b.date):''):st=='realizado'?'Realizado · '+fd(b.doneAt||b.date):st=='perdido'?'Encerrado':'Aguardando aprovação';
  d.text(d.splitTextToSize(stt,44),150,y);y+=16;
  // itens
@@ -336,12 +383,12 @@ async function makePdf(b){
  INC.forEach((x,k)=>{const cx=M+(k%2)*89,cy=y+Math.floor(k/2)*7;d.setFillColor(...MU);d.circle(cx+1.2,cy-1.1,1,'F');d.text(x[0],cx+4.5,cy)});y+=18;
  if(b.o){d.setFont('helvetica','normal');d.setFontSize(9.5);const ln=d.splitTextToSize(b.o,W-2*M);if(y+6+ln.length*4.6>276){d.addPage();y=20}lab('Observações',M,y);y+=5.5;d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(...TX);d.text(ln,M,y);y+=ln.length*4.6+5}
  // rodapé
- const link=location.origin+location.pathname+'?o='+b.id,ph=d.internal.getNumberOfPages();
+ const link=cliLink(b),ph=d.internal.getNumberOfPages();
  for(let pg=1;pg<=ph;pg++){d.setPage(pg);d.setDrawColor(220,224,229);d.line(M,280,W-M,280);d.setFont('helvetica','normal');d.setFontSize(8.5);d.setTextColor(...MU);
-  d.text('LG Premium Hygiene  ·  Higienização especializada & bem-estar  ·  WhatsApp (98) 98475-6931',M,285.5);
-  if(st=='pendente'){d.setTextColor(...NAV);d.setFont('helvetica','bold');d.textWithLink('Aprovar e escolher o dia online',M,290.5,{url:link})}else{d.text('Santa Inês, Santa Luzia e região',M,290.5)}
+  d.text([NOME(),'Higienização especializada',C.wa?'WhatsApp '+C.wa:''].filter(Boolean).join('  ·  '),M,285.5);
+  if(st=='pendente'){d.setTextColor(...NAV);d.setFont('helvetica','bold');d.textWithLink('Aprovar e escolher o dia online',M,290.5,{url:link})}else{d.text((C.cities||[]).length?C.cities.join(', ')+' e região':NOME(),M,290.5)}
   if(ph>1){d.setFont('helvetica','normal');d.setTextColor(...MU);d.text(pg+'/'+ph,W-M,290.5,{align:'right'})}}
- const fn='Orcamento-LG'+(b.num?'-'+String(b.num).padStart(4,'0'):'')+'-'+norm(b.name.split(' ')[0]).replace(/[^a-z0-9]/g,'')+'.pdf';
+ const fn='Orcamento-'+(norm(NOME()).replace(/[^a-z0-9]+/g,'-').slice(0,20)||'empresa')+(b.num?'-'+String(b.num).padStart(4,'0'):'')+'-'+norm(b.name.split(' ')[0]).replace(/[^a-z0-9]/g,'')+'.pdf';
  return {d,fn}}
 async function downloadPdf(b,btn){const old=btn&&btn.innerHTML;if(btn){btn.disabled=true;btn.innerHTML='Gerando PDF…'}
  try{const {d,fn}=await makePdf(b);const blob=d.output('blob'),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);toast('PDF baixado: '+fn)}
@@ -351,26 +398,27 @@ function pdfCli(){if(CB)downloadPdf(CB,$('#pdfb'))}
 function pdfDono(id,el){const b=B.find(x=>x.id==id);if(b)downloadPdf(b,el)}
 async function client(){
  document.body.classList.add('cli');$('#nav').style.display='none';
- let s;try{s=await getDoc(doc(db,'orcamentos',Q))}catch(e){}
- if(!s||!s.exists())return $('#app').innerHTML=`<div class="hero"><div class="top"><img src="logo.png" alt=""><span>LG PREMIUM HYGIENE</span></div><h1>Orçamento não <i>encontrado</i></h1><p class="meta">Peça um novo link pelo WhatsApp.</p></div>`;
+ let s;try{s=await getDoc(oref(Q))}catch(e){}
+ if(!s||!s.exists())return $('#app').innerHTML=`<div class="hero"><div class="top"><img src="${LOGO()}" alt=""><span>${esc(NOME().toUpperCase())}</span></div><h1>Orçamento não <i>encontrado</i></h1><p class="meta">Peça um novo link pelo WhatsApp.</p></div>`;
  const b=s.data();CB=b;CLICITY=b.city||'';CURD=b.status=='aprovado'?b.date||'':'';await loadAgenda();
  const st=b.status||'pendente',first=esc(b.name.split(' ')[0]);
- let dono=false;try{dono=localStorage.getItem('lgdono')=='1'||sessionStorage.getItem('lgok')=='1'}catch(e){}
- if(!dono&&!client.seen){client.seen=1;const now=Date.now();updateDoc(doc(db,'orcamentos',Q),{viewedAt:b.viewedAt||now,lastView:now,views:(b.views||0)+1}).catch(()=>{})}
+ const dono=!!U&&U.uid==EID;
+ if(!dono&&!client.seen){client.seen=1;const now=Date.now();updateDoc(oref(Q),{viewedAt:b.viewedAt||now,lastView:now,views:(b.views||0)+1}).catch(()=>{})}
  const eco=saved(b),nItems=(b.items||[]).reduce((a,i)=>a+i.qty,0);
  const num=b.num?'Nº '+String(b.num).padStart(4,'0')+' · ':'';
  const cdate=b.created>1e9?new Date(b.created).toLocaleDateString('pt-BR'):'';
  const logo=LOGO();
  const spk='<svg class="spk" viewBox="0 0 92 92" aria-hidden="true"><path d="M60 8l5 15 15 5-15 5-5 15-5-15-15-5 15-5z" fill="#D7DCE3" opacity=".9"/><path d="M28 44l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#D7DCE3" opacity=".55"/><path d="M74 58l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#D7DCE3" opacity=".7"/></svg>';
- const hero=`<div class="hero">${spk}<div class="top"><img src="${logo}" alt="LG Premium Hygiene"><span>SANTA INÊS<br>SANTA LUZIA</span>${thBtn()}</div><h1>${first}, aqui está o seu <i>orçamento</i></h1><p class="meta">${num}${cdate?`<b>${cdate}</b> · `:''}${nItems} ${nItems==1?'item':'itens'} para higienizar</p></div>`;
+ const hero=`<div class="hero">${spk}<div class="top"><img src="${logo}" alt="${esc(NOME())}"><span>${(C.cities||[]).slice(0,2).map(c=>esc(c.toUpperCase())).join('<br>')}</span>${thBtn()}</div><h1>${first}, aqui está o seu <i>orçamento</i></h1><p class="meta">${num}${cdate?`<b>${cdate}</b> · `:''}${nItems} ${nItems==1?'item':'itens'} para higienizar</p></div>`;
  const stx={pendente:['wait','Aguardando sua aprovação','Escolha o dia logo abaixo e aprove em 1 toque.'],aprovado:['ok','Orçamento aprovado'+(b.date?' · serviço em '+fd(b.date):''),'Está tudo certo! Qualquer dúvida, é só chamar no WhatsApp.'],realizado:['ok','Serviço realizado em '+fd(b.doneAt||b.date),'Obrigado pela confiança! A próxima higienização é recomendada em 6 meses.'],perdido:['wait','Orçamento encerrado','Quer um novo? É só chamar no WhatsApp.']}[st];
  const canRS=st=='aprovado'&&b.date&&b.date>today();
  const stCard=`<div class="st ${st=='aprovado'||st=='realizado'?'ok':''}"><div class="ic">${ICO[stx[0]]}</div><div style="flex:1;min-width:0"><b>${stx[1]}</b><small>${stx[2]}</small>${canRS?`<button class="sm noprint" style="margin-top:8px" onclick="toggleRS()">${RS?'Manter a data atual':'Precisa mudar a data?'}</button>`:''}</div></div>`;
- const info=`<div class="c info"><div><p class="lbl">Cliente</p><b>${esc(b.name)}</b>${b.end?`<span>${esc(b.end)}</span>`:''}${b.city?`<span style="display:block">${esc(b.city)} · MA</span>`:''}</div><div><p class="lbl">Serviço</p><b>Higienização</b><span>Extração profunda</span></div></div>`;
+ const info=`<div class="c info"><div><p class="lbl">Cliente</p><b>${esc(b.name)}</b>${b.end?`<span>${esc(b.end)}</span>`:''}${b.city?`<span style="display:block">${esc(b.city)}${UF()?' · '+esc(UF()):''}</span>`:''}</div><div><p class="lbl">Serviço</p><b>Higienização</b><span>Extração profunda</span></div></div>`;
  const its=`<div class="c"><p class="lbl">O que vai ser higienizado</p><div class="its">${(b.items||[]).map(i=>`<div class="it">${i.qty>1?`<span class="qt">${i.qty}x</span>`:''}${i.full>i.price?'<span class="pr">PROMO</span>':''}${artOf(i.name)}<b>${esc(i.name)}</b>${dimOf(i.name)}<small>${i.full>i.price?`<s>${R(i.full)}</s> `:''}${R(i.price)}${i.qty>1?' cada':''}</small></div>`).join('')}</div></div>`;
  const vals=`<div class="c vl"><p class="lbl">Valores</p>${b.items.map(line).join('')}${discLine(b)}</div>`;
  const total=`<div class="total"><div><small>Total</small><b>${R(b.total)}</b></div>${eco>0.009?`<div class="eco">Você economiza<br><b style="font:700 1rem var(--sans);margin:0">${R(eco)}</b></div>`:''}</div>`;
  const inc=`<div class="c"><p class="lbl">O que está incluso</p><div class="inc">${INC.map(x=>`<div>${x[1]}<span>${x[0]}</span></div>`).join('')}</div></div>`;
+ const pix=C.pix&&(st=='aprovado'||st=='realizado')?`<div class="c"><p class="lbl">Pagamento por Pix</p><p style="margin:0 0 8px">Chave: <b>${esc(C.pix)}</b></p><button class="sm noprint" onclick="copiarPix()">Copiar chave Pix</button></div>`:'';
  const ob=b.o?`<div class="c"><p class="lbl">Observações</p><p style="margin:0">${esc(b.o)}</p></div>`:'';
  const phs=(b.photos||[]).filter(p=>p.startsWith('data:image/'));
  const ph=phs.length?`<div class="c"><p class="lbl">Fotos do seu estofado</p><div class="ph">${phs.map(p=>`<img src="${p}" alt="Foto do estofado">`).join('')}</div></div>`:'';
@@ -380,122 +428,71 @@ async function client(){
  let pickBox='';
  const choosing=st=='pendente'||(canRS&&RS);
  if(choosing){const f=(()=>{let d=tomorrow();for(let n=0;n<120&&!dayOk(d);n++){const x=new Date(d+'T12:00');x.setDate(x.getDate()+1);d=iso(x)}return d})();const t=new Date(today()+'T12:00'),fd0=new Date(f+'T12:00');calM=Math.max(0,Math.min(2,(fd0.getFullYear()-t.getFullYear())*12+fd0.getMonth()-t.getMonth()));pickBox=`<div class="c noprint" id="pk"><h2>${st=='aprovado'?'Escolha a <i>nova</i> data':'Escolha o <i>dia</i> do serviço'}</h2>${st=='aprovado'?`<p class="m" style="font-size:.85rem;margin-bottom:8px">Data atual: <b>${fd(b.date)}</b> (marcada no calendário).</p>`:''}<div id="cal"></div></div>`}
- $('#app').innerHTML=hero+stCard+info+its+vals+total+inc+ob+ph+steps+pickBox;drawCal();
+ $('#app').innerHTML=hero+stCard+info+its+vals+total+pix+inc+ob+ph+steps+pickBox;drawCal();
  const duv=`Olá! Sou ${b.name.split(' ')[0]} e tenho uma dúvida sobre o meu orçamento de higienização (${R(b.total)}).`;
  const comb=`Olá! Sou ${b.name.split(' ')[0]}. Quero combinar o dia da higienização do meu orçamento de ${R(b.total)}.`;
  let main;
  if(choosing)main=`<button class="btn wa full" id="ap" onclick="approve()">${ICO.ok} ${st=='aprovado'?'Confirmar nova data':'Aprovar orçamento'}</button>`;
- else if(st=='realizado')main=`<a class="btn wa full" href="https://wa.me/${LGWA}?text=${encodeURIComponent('Olá! Quero agendar uma nova higienização.')}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} Agendar de novo</a>`;
- else main=`<a class="btn wa full" href="https://wa.me/${LGWA}?text=${encodeURIComponent(comb)}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} ${st=='aprovado'?'Falar sobre o serviço':'Combinar o dia no WhatsApp'}</a>`;
+ else if(st=='realizado')main=C.aval&&/^https:\/\//.test(C.aval)?`<a class="btn wa full" href="${esc(C.aval)}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.ok} Avaliar o serviço no Google</a>`:`<a class="btn wa full" href="https://wa.me/${WA()}?text=${encodeURIComponent('Olá! Quero agendar uma nova higienização.')}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} Agendar de novo</a>`;
+ else main=`<a class="btn wa full" href="https://wa.me/${WA()}?text=${encodeURIComponent(comb)}" target="_blank" rel="noopener" style="text-decoration:none">${ICO.wa} ${st=='aprovado'?'Falar sobre o serviço':'Combinar o dia no WhatsApp'}</a>`;
  let bar=document.querySelector('.bar');if(!bar){bar=document.createElement('div');bar.className='bar';document.body.appendChild(bar)}
- bar.innerHTML=`<div class="in">${main}<button class="btn ghost" id="pdfb" onclick="pdfCli()">${ICO.pdf} Baixar PDF</button><a class="btn ghost" style="text-decoration:none" href="https://wa.me/${LGWA}?text=${encodeURIComponent(duv)}" target="_blank" rel="noopener">${ICO.wa} Tirar dúvida</a></div>`;
- document.title='Orçamento '+b.name.split(' ')[0]+' · LG Premium Hygiene';
+ bar.innerHTML=`<div class="in">${main}<button class="btn ghost" id="pdfb" onclick="pdfCli()">${ICO.pdf} Baixar PDF</button><a class="btn ghost" style="text-decoration:none" href="https://wa.me/${WA()}?text=${encodeURIComponent(duv)}" target="_blank" rel="noopener">${ICO.wa} Tirar dúvida</a></div>`;
+ document.title='Orçamento '+b.name.split(' ')[0]+' · '+NOME();
 }
 function pickDay(d){pick=d;document.querySelectorAll('.cd[data-d]').forEach(e=>e.classList.toggle('on',e.dataset.d==d));const a=$('#ap');if(a){a.disabled=false;a.innerHTML=ICO.ok+(RS?' Remarcar para ':' Aprovar para ')+fd(d).slice(0,5)}}
 function toggleRS(){RS=!RS;pick='';client().then(()=>{const k=$('#pk');if(k)k.scrollIntoView({behavior:'smooth'})})}
 async function approve(){if(!pick){const k=$('#pk');if(k)k.scrollIntoView({behavior:'smooth'});return toast('Escolha o dia primeiro.')}
  await loadAgenda();if(!agOk(pick,CLICITY)){pick='';drawCal();const a=$('#ap');if(a)a.innerHTML=ICO.ok+' Aprovar orçamento';return toast('Esse dia acabou de lotar. Escolha outra data, por favor.')}
  const re=RS&&CB&&CB.status=='aprovado',old=re?CB.date:'';
- try{await updateDoc(doc(db,'orcamentos',Q),re?{date:pick,prevDate:old,rescheduledAt:Date.now(),rescheduledBy:'cliente',reschedCount:(CB.reschedCount||0)+1}:{status:'aprovado',date:pick,approvedAt:Date.now()});
+ try{await updateDoc(oref(Q),re?{date:pick,prevDate:old,rescheduledAt:Date.now(),rescheduledBy:'cliente',reschedCount:(CB.reschedCount||0)+1}:{status:'aprovado',date:pick,approvedAt:Date.now()});
  const days={...AG},x=days[pick]||{city:CLICITY,n:0};days[pick]={city:x.city||CLICITY,n:x.n+1};
  if(re&&days[old]){const o={...days[old]};o.n--;if(o.n>0)days[old]=o;else delete days[old]}
- setDoc(doc(db,'config','agenda'),{days,at:Date.now()}).catch(()=>{});const nd=pick;RS=false;pick='';scrollTo(0,0);client();toast(re?'Pronto! Nova data: '+fd(nd)+'. Avisaremos pelo WhatsApp se precisar.':'Orçamento aprovado! Logo confirmamos pelo WhatsApp.')}catch(e){toast('Não consegui aprovar. Tente de novo.')}}
+ setDoc(eref('config','agenda'),{days,at:Date.now()}).catch(()=>{});const nd=pick;RS=false;pick='';scrollTo(0,0);client();toast(re?'Pronto! Nova data: '+fd(nd)+'. Avisaremos pelo WhatsApp se precisar.':'Orçamento aprovado! Logo confirmamos pelo WhatsApp.')}catch(e){toast('Não consegui aprovar. Tente de novo.')}}
 /* ---------- painel do dono ---------- */
-function gate(){$('#nav').style.display='none';head();$('#app').innerHTML='<div class="c"><h2>Entrar no <i>painel</i></h2><input id="pw" type="password" placeholder="Senha" autocomplete="current-password" onkeydown="if(event.key==\'Enter\')login()"><button class="btn" onclick="login()">Entrar</button></div>'}
-function login(){if($('#pw').value==C.pass){try{sessionStorage.setItem('lgok','1');localStorage.setItem('lgdono','1')}catch(e){}start()}else toast('Senha incorreta.')}
-function start(){$('#nav').style.display='';let first=true;onSnapshot(collection(db,'orcamentos'),s=>{const old={};B.forEach(b=>old[b.id]=b);B=s.docs.map(d=>d.data()).sort((a,b)=>b.created-a.created);syncAgenda();
+function start(){$('#nav').style.display='';let first=true;loadReg().then(()=>{if(tab=='aj')render()});onSnapshot(query(collection(db,'empresas',EID,'orcamentos'),orderBy('created','desc'),limit(500)),s=>{const old={};B.forEach(b=>old[b.id]=b);B=s.docs.map(d=>d.data()).sort((a,b)=>b.created-a.created);syncAgenda();
  if(!first)B.forEach(b=>{const o=old[b.id];if(o&&(b.lastView||0)>(o.lastView||0))toast(b.name.split(' ')[0]+' abriu o orçamento agora.');if(o&&o.status=='aprovado'&&b.status=='aprovado'&&o.date&&b.date!=o.date&&b.rescheduledBy=='cliente')toast(b.name.split(' ')[0]+' remarcou de '+fd(o.date)+' para '+fd(b.date)+'.');if(o&&b.status=='aprovado'&&o.status!='aprovado'&&b.approvedAt>Date.now()-6e4)toast(b.name.split(' ')[0]+' aprovou para '+fd(b.date)+'!')});first=false;if(tab!='novo'&&!act)render();else navBar()},()=>toast('Erro ao ler os orçamentos.'));render()}
 function go(t){tab=t;delId=null;act=null;render();scrollTo(0,0)}
 /* retornos: realizados, 6 meses depois */
 const doneDay=b=>b.doneAt||b.date||'';
 const ret=()=>B.filter(b=>b.status=='realizado'&&doneDay(b)&&!b.lembrado).map(b=>({b,due:addM(doneDay(b),6)})).sort((x,y)=>x.due<y.due?-1:1);
 const dueSoon=()=>ret().filter(r=>dayDiff(r.due,today())<=30).length;
-function navBar(){const n=dueSoon();$('#nav').innerHTML=[['novo',D.edit?'Editando':'Novo'],['hist','Orçamentos'],['ret','Retornos'+(n?`<span class="bdg">${n}</span>`:'')],['aj','Ajustes']].map(a=>`<button class="${tab==a[0]?'on':''}" onclick="go('${a[0]}')">${a[1]}</button>`).join('')}
+const NVI={"novo": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>", "hist": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01\"/></svg>", "ret": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5\"/></svg>", "aj": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>", "adm": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6\"/></svg>"};
+function navBar(){const n=dueSoon();$('#nav').innerHTML=[['novo',D.edit?'Editando':'Novo'],['hist','Orçamentos'],['ret','Retornos'+(n?`<span class="bdg">${n}</span>`:'')],['aj','Ajustes'],...(ADM?[['adm','Painel'+(ALN?`<span class="bdg">${ALN}</span>`:'')]]:[])].map(a=>`<button class="${tab==a[0]?'on':''}" onclick="go('${a[0]}')" aria-label="${a[1].replace(/<[^>]*>/g,'')}">${NVI[a[0]]||''}<span class="t">${a[1]}</span></button>`).join('')}
 function render(){
  navBar();hstats();
- $('#app').innerHTML=tab=='novo'?vNovo():tab=='hist'?vHist():tab=='ret'?vRet():vAj();
- if(tab=='novo'){drawPh();upd();chkDate()}
- let tb=$('#tb');if(!tb){tb=document.createElement('div');tb.id='tb';tb.className='tbar';document.body.appendChild(tb)}if(tab!='novo')tb.hidden=true;else upd();
+ $('#app').innerHTML=planoAviso()+(tab=='novo'?vNovo():tab=='hist'?vHist():tab=='ret'?vRet():tab=='adm'?vAdm():vAj());
+ if(tab=='novo'&&liberada()){drawPh();upd();chkDate()}
+ let tb=$('#tb');if(!tb){tb=document.createElement('div');tb.id='tb';tb.className='tbar';document.body.appendChild(tb)}if(tab!='novo'||!liberada())tb.hidden=true;else upd();
 }
 const priced=()=>C.prices.filter(p=>Number(p.price)>0);
 const sub=()=>priced().reduce((a,p)=>a+(D.q[p.id]||0)*eff(p),0)+D.extra.reduce((a,i)=>a+i.price*i.qty,0);
 const pct=()=>D.disc?Math.min(100,Math.max(0,Number(D.pct)||0)):0;
 const tot=()=>Math.round(sub()*(1-pct()/100)*100)/100;
 function vNovo(){
+ if(!liberada())return vPagar();
  const ps=priced();
  const ed=D.edit?`<div class="edt"><span>Editando o orçamento de ${esc(D.n||'cliente')}</span><button class="sm" onclick="cancelEdit()">Cancelar</button></div>${D.st=='aprovado'?`<div class="c"><h2>Data do <i>serviço</i></h2><input type="date" id="cdt" value="${esc(D.date)}" min="${today()}" oninput="D.date=this.value;chkDate()" style="margin:0"><p class="m" id="cdw" style="font-size:.82rem;margin-top:8px"></p></div>`:''}`:'';
  const ex=D.extra.map((i,k)=>`<div class="r"><div><b>${esc(i.name)}</b><small>${i.qty}x ${R(i.price)} · ${esc(i.note||'fora da tabela atual')}</small></div><button class="sm del" onclick="D.extra.splice(${k},1);render()">Remover</button></div>`).join('');
  return `${ed}<div class="c"><h2>Cliente</h2><input id="cn" placeholder="Nome do cliente" value="${esc(D.n)}" oninput="D.n=this.value"><input id="ct" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" value="${esc(D.t)}" oninput="D.t=this.value"><input id="cc" list="cids" placeholder="Cidade" value="${esc(D.cid)}" oninput="D.cid=this.value" autocomplete="off"><datalist id="cids">${allCities().map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="ce" placeholder="Endereço: rua, número e bairro" value="${esc(D.e)}" oninput="D.e=this.value" style="margin:0"></div>
  <div class="c"><h2>O que vai ser <i>higienizado</i></h2><p class="m" style="font-size:.82rem">Toque no desenho para adicionar.</p>${ps.length?`<div class="its sel">${ps.map(p=>{const e=eff(p),pr=e<Number(p.price),n=D.q[p.id]||0;return `<div class="it${n?' on':''}" id="it${p.id}">${pr?'<span class="pr">PROMO</span>':''}<button class="art" onclick="q(${p.id},1)" aria-label="Adicionar ${esc(p.name)}">${artOf(p.name)}</button><b>${esc(p.name)}</b>${dimOf(p.name)}<small>${pr?`<s>${R(p.price)}</s> `:''}${R(e)}</small><div class="s"><button onclick="q(${p.id},-1)" aria-label="Menos">−</button><span id="q${p.id}">${n}</span><button onclick="q(${p.id},1)" aria-label="Mais">+</button></div></div>`}).join('')}</div>`:'<p class="m">Preencha os valores na aba Ajustes.</p>'}${ex}
  <div id="dbox">${dBox()}</div><div class="tot"><span>Total</span><b id="tot">${R(tot())}</b></div></div>
- <div class="c"><h2>Fotos do estofado</h2><input type="file" accept="image/*" multiple onchange="addPh(this.files);this.value=''" style="margin:0"><div class="ph" id="ph"></div><div id="ia"></div></div>
+ <div class="c"><h2>Fotos do estofado</h2><input type="file" accept="image/*" multiple onchange="addPh(this.files);this.value=''" style="margin:0"><div class="ph" id="ph"></div></div>
  <div class="c"><h2>Observações</h2><textarea id="co" placeholder="Ex: mancha de café no braço" oninput="D.o=this.value" style="margin:0">${esc(D.o)}</textarea></div>
  ${D.edit?`<button class="btn wa" onclick="send(true)">Salvar e reenviar no WhatsApp</button><button class="btn ghost" onclick="send(false)">Só salvar alterações</button>`:`<button class="btn wa" onclick="send(true)">Salvar e enviar no WhatsApp</button>`}`;
 }
 function dBox(){return D.disc?`<div class="row2" style="margin-top:10px"><input id="dp" type="number" inputmode="decimal" min="0" max="100" placeholder="Desconto %" value="${esc(D.pct)}" oninput="D.pct=this.value;upd()" style="max-width:130px"><input id="dw" placeholder="Motivo do desconto" value="${esc(D.why)}" oninput="D.why=this.value"></div><button class="sm" style="margin-top:8px" onclick="D.disc=false;D.pct='';D.why='';$('#dbox').innerHTML=dBox();upd()">Remover desconto</button>`:`<button class="sm" style="margin-top:10px" onclick="D.disc=true;$('#dbox').innerHTML=dBox()">Ofertar desconto</button>`}
-function upd(){const t=$('#tot');if(t)t.textContent=R(tot());const b=$('#tb');if(b){const n=Object.values(D.q).reduce((a,x)=>a+x,0)+D.extra.reduce((a,i)=>a+(i.ia?0:i.qty),0);b.innerHTML=`<div><small>${n} ${n==1?'item':'itens'}</small><b>${R(tot())}</b></div><button class="btn wa" onclick="send(true)">${D.edit?'Salvar e reenviar':'Enviar no WhatsApp'}</button>`;b.hidden=!n}}
+function upd(){const t=$('#tot');if(t)t.textContent=R(tot());const b=$('#tb');if(b){const n=Object.values(D.q).reduce((a,x)=>a+x,0)+D.extra.reduce((a,i)=>a+i.qty,0);b.innerHTML=`<div><small>${n} ${n==1?'item':'itens'}</small><b>${R(tot())}</b></div><button class="btn wa" onclick="send(true)">${D.edit?'Salvar e reenviar':'Enviar no WhatsApp'}</button>`;b.hidden=!n}}
 function q(id,d){D.q[id]=Math.max(0,(D.q[id]||0)+d);$('#q'+id).textContent=D.q[id];const t=$('#it'+id);if(t)t.classList.toggle('on',D.q[id]>0);upd()}
 function addPh(fs){[...fs].forEach(f=>{if(D.photos.length>=4)return toast('Máximo de 4 fotos.');shrink(f,520,.6,u=>{D.photos.push(u);drawPh()})})}
-function drawPh(){drawIA();const e=$('#ph');if(e)e.innerHTML=D.photos.map((s,i)=>`<div><img src="${s}" alt="Foto ${i+1}"><button onclick="D.photos.splice(${i},1);drawPh()" aria-label="Remover foto">×</button></div>`).join('')}
-/* ---------- análise da foto com IA (Gemini pelo Firebase AI Logic) ----------
-   A IA só diz QUAIS itens da tabela aparecem e QUANTOS. O preço vem sempre da tabela (Ajustes).
-   Nada entra no orçamento sem o dono tocar em "Usar no orçamento". */
-const IA_MODEL='gemini-3.5-flash-lite';
-let IAM=null,SUG=null,IAOBS='',IABUSY=false,IAERR='',IASUJ='';
-const SUJ={'leve':'Leve','média':'Média','pesada':'Pesada'};
-const dirtPct=n=>{const d=C.dirt||{};const v=n=='média'?d.media:n=='pesada'?d.pesada:0;return Math.min(100,Math.max(0,Number(v)||0))};
-const sugBase=()=>(SUG||[]).reduce((a,s)=>{const p=priced().find(x=>x.id==s.id);return a+(p?eff(p)*s.qty:0)},0);
-function iaBox(){
- if(IABUSY)return '<div class="ia"><p class="m">Analisando a foto…</p></div>';
- if(!D.photos.length){SUG=null;IAOBS='';IAERR='';IASUJ='';return ''}
- if(SUG)return `<div class="ia"><h2 style="margin-bottom:4px">Sugestão pela <i>foto</i></h2>${SUG.length?SUG.map(s=>{const p=priced().find(x=>x.id==s.id);return p?`<div class="r"><div><b>${s.qty}x ${esc(p.name)}</b><small>${R(eff(p))} cada · certeza ${esc(s.cert)}</small></div></div>`:''}).join(''):'<p class="m">Não reconheci nenhum item da sua tabela nessa foto.</p>'}${IASUJ?`<div class="r"><div><b>Sujeira: ${esc(SUJ[IASUJ]||IASUJ)}</b>${dirtPct(IASUJ)&&SUG.length?`<small>Acréscimo de ${dirtPct(IASUJ)}%: + ${R(Math.round(sugBase()*dirtPct(IASUJ))/100)}</small>`:IASUJ!='leve'&&SUG.length?'<small>Sem acréscimo. Você define o % em Ajustes.</small>':''}</div></div>`:''}${IAOBS?`<p class="m" style="font-size:.85rem;margin-top:6px">${esc(IAOBS)}</p>`:''}<p class="m" style="font-size:.78rem;margin-top:6px">Confira antes de enviar. Os valores vêm da sua tabela.</p><div class="acts">${SUG.length?'<button class="sm" onclick="iaUsar()">Usar no orçamento</button>':''}<button class="sm" onclick="iaLimpar()">Descartar</button></div></div>`;
- return `<div class="acts"><button class="sm" onclick="analisar()">Analisar foto com IA</button></div>${IAERR?`<p class="m" style="font-size:.82rem;margin-top:6px;color:var(--er)">${esc(IAERR)}</p>`:''}`;
-}
-function drawIA(){const e=$('#ia');if(e)e.innerHTML=iaBox()}
-function iaLimpar(){SUG=null;IAOBS='';IAERR='';IASUJ='';drawIA()}
-function iaUsar(){if(!SUG)return;const pc=dirtPct(IASUJ),v=Math.round(sugBase()*pc)/100;SUG.forEach(s=>{D.q[s.id]=s.qty});D.extra=D.extra.filter(i=>!i.ia);if(pc&&v>0)D.extra.push({name:`Acréscimo por sujeira ${IASUJ} (${pc}%)`,price:v,qty:1,ia:true,note:'pela análise da foto'});const n=SUG.length;SUG=null;IAOBS='';IASUJ='';render();toast(n==1?'Item colocado no orçamento. Confira a quantidade.':'Itens colocados no orçamento. Confira as quantidades.')}
-async function analisar(){
- if(IABUSY)return;
- const ps=priced();
- if(!D.photos.length)return toast('Adicione uma foto do estofado primeiro.');
- if(!ps.length)return toast('Preencha a tabela de preços em Ajustes.');
- IABUSY=true;IAERR='';SUG=null;drawIA();
- try{
-  const m=IAM||(IAM=await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js"));
-  const S=m.Schema,ai=m.getAI(fbApp,{backend:new m.GoogleAIBackend()});
-  const schema=S.object({properties:{
-   itens:S.array({items:S.object({properties:{servico:S.enumString({enum:ps.map(p=>p.name)}),qtd:S.integer(),certeza:S.enumString({enum:['alta','média','baixa']})}})}),
-   sujidade:S.enumString({enum:['leve','média','pesada']}),
-   obs:S.string()},optionalProperties:['obs']});
-  const model=m.getGenerativeModel(ai,{model:IA_MODEL,generationConfig:{responseMimeType:'application/json',responseSchema:schema}});
-  const txt='Você ajuda uma empresa de higienização de estofados a montar orçamentos. Olhe as fotos e diga quais itens da lista abaixo aparecem e quantos de cada.\n'+
-   '- Use só nomes da lista, escritos exatamente como estão.\n'+
-   '- Várias fotos podem mostrar o mesmo móvel de ângulos diferentes: não conte o mesmo móvel duas vezes.\n'+
-   '- Conte cadeiras e puffs um por um.\n'+
-   '- Sofá retrátil tem assento que puxa para frente e encosto que reclina. Sofá de canto tem formato em L. Conte os lugares pelos assentos.\n'+
-   '- Se ficar em dúvida entre dois itens parecidos, escolha o mais provável e marque certeza "baixa".\n'+
-   '- Se nenhum item da lista aparecer, devolva a lista de itens vazia.\n'+
-   '- Em sujidade, diga o nível de sujeira do estofado: leve (só poeira, cor uniforme), média (encardido em braços, assentos ou encosto, algumas manchas pequenas) ou pesada (muito encardido, manchas grandes ou muitas manchas, xixi, mofo ou cor bem alterada). Na dúvida entre dois níveis, escolha o menor.\n'+
-   '- Em obs, escreva em português, numa frase curta, onde estão as manchas e o que mais chama atenção para a limpeza. Se não houver nada, deixe vazio.\n'+
-   '- Não informe preços.\n\nLista de itens:\n'+ps.map(p=>'- '+p.name).join('\n');
-  const parts=[txt,...D.photos.filter(u=>u.startsWith('data:image/')).map(u=>({inlineData:{data:u.split(',')[1],mimeType:u.slice(5,u.indexOf(';'))}}))];
-  const res=await model.generateContent(parts);
-  const out=JSON.parse(res.response.text()||'{}'),acc={};
-  (Array.isArray(out.itens)?out.itens:[]).forEach(it=>{const p=ps.find(x=>x.name===it.servico);if(!p)return;const n=Math.min(20,Math.max(1,Math.round(Number(it.qtd)||1)));
-   if(acc[p.id])acc[p.id].qty+=n;else acc[p.id]={id:p.id,qty:n,cert:['alta','média','baixa'].includes(it.certeza)?it.certeza:'baixa'}});
-  SUG=Object.values(acc);IAOBS=typeof out.obs=='string'?out.obs.trim().slice(0,200):'';IASUJ=SUJ[out.sujidade]?out.sujidade:'';
- }catch(e){const t=String((e&&(e.code||''))+' '+(e&&e.message||''));
-  IAERR=/api-not-enabled|not been used|disabled|PERMISSION_DENIED|403/i.test(t)?'A análise pela foto ainda não foi ativada no Firebase (AI Logic).':/429|quota|RESOURCE_EXHAUSTED/i.test(t)?'O limite grátis de análises acabou por hoje. Tente amanhã ou monte o orçamento na mão.':'Não consegui analisar agora. Confira a internet e tente de novo.';
-  console.error(e)}
- IABUSY=false;drawIA();
-}
+function drawPh(){const e=$('#ph');if(e)e.innerHTML=D.photos.map((s,i)=>`<div><img src="${s}" alt="Foto ${i+1}"><button onclick="D.photos.splice(${i},1);drawPh()" aria-label="Remover foto">×</button></div>`).join('')}
 function openWa(phone,m){let n=String(phone||'').replace(/\D/g,'');if(n.length<=11)n='55'+n;const a=document.createElement('a');a.href='https://wa.me/'+n+'?text='+encodeURIComponent(m);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 function wa(b){
- const link=location.origin+location.pathname+'?o='+b.id,eco=saved(b);
- updateDoc(doc(db,'orcamentos',b.id),{sentAt:Date.now()}).catch(()=>{});
- openWa(b.phone,`Olá, ${b.name.split(' ')[0]}! Aqui é da LG Premium Hygiene.\nSeu orçamento de higienização está pronto: total de ${R(b.total)}`+(b.pct>0?` (com ${b.pct}% de desconto${b.why?': '+b.why:''})`:'')+'.'+(eco>0.009?`\nVocê economiza ${R(eco)}.`:'')+`\n\nVeja os detalhes, aprove e escolha o dia do serviço neste link:\n${link}`);
+ const link=cliLink(b),eco=saved(b);
+ updateDoc(oref(b.id),{sentAt:Date.now()}).catch(()=>{});
+ openWa(b.phone,`Olá, ${b.name.split(' ')[0]}! Aqui é da ${NOME()}.\nSeu orçamento de higienização está pronto: total de ${R(b.total)}`+(b.pct>0?` (com ${b.pct}% de desconto${b.why?': '+b.why:''})`:'')+'.'+(eco>0.009?`\nVocê economiza ${R(eco)}.`:'')+`\n\nVeja os detalhes, aprove e escolha o dia do serviço neste link:\n${link}`);
 }
 async function send(andWa){
+ if(!liberada())return toast('Seu acesso ainda não está liberado.');
  const items=priced().filter(p=>D.q[p.id]>0).map(p=>{const e=eff(p);return {name:p.name,price:e,full:e<Number(p.price)?Number(p.price):0,qty:D.q[p.id]}}).concat(D.extra);
  if(!D.n.trim())return toast('Digite o nome do cliente.');
  if(D.t.replace(/\D/g,'').length<10)return toast('Digite o WhatsApp com DDD.');
@@ -506,13 +503,13 @@ async function send(andWa){
  let b;
  if(D.edit){const old=B.find(x=>x.id==D.edit)||{};
   if(D.st=='aprovado'){if(!D.date)return toast('Escolha a data do serviço.');if(D.date!=old.date){f.date=D.date;f.prevDate=old.date||'';f.rescheduledAt=Date.now();f.rescheduledBy='dono'}}
-  b={...old,...f,id:D.edit,updated:Date.now()};try{await updateDoc(doc(db,'orcamentos',b.id),{...f,updated:b.updated})}catch(e){return toast('Não consegui salvar as alterações.')}toast('Alterações salvas.'+(f.rescheduledBy=='dono'?' Nova data: '+fd(f.date)+'.':''))}
- else{b={id:crypto.randomUUID(),num:Math.max(B.length,...B.map(x=>x.num||0))+1,...f,status:'pendente',created:Date.now()};try{await setDoc(doc(db,'orcamentos',b.id),b)}catch(e){return toast('Não consegui salvar o orçamento.')}}
+  b={...old,...f,id:D.edit,updated:Date.now()};try{await updateDoc(oref(b.id),{...f,updated:b.updated})}catch(e){return toast('Não consegui salvar as alterações.')}toast('Alterações salvas.'+(f.rescheduledBy=='dono'?' Nova data: '+fd(f.date)+'.':''))}
+ else{b={id:crypto.randomUUID(),num:Math.max(B.length,...B.map(x=>x.num||0))+1,...f,status:'pendente',created:Date.now()};try{await setDoc(oref(b.id),b)}catch(e){return toast('Não consegui salvar o orçamento.')}}
  if(andWa)wa(b);D=fresh();window.D=D;go('hist');
 }
 function dateWarn(d,id,city){if(!d)return '';const w=new Date(d+'T12:00').getDay(),oth=B.filter(x=>x.id!=id&&x.status=='aprovado'&&x.date==d);
  if(w==0||w==6)return 'Atenção: é fim de semana.';if(holName(d))return 'Atenção: feriado ('+holName(d)+').';if((C.blocked||[]).includes(d))return 'Atenção: dia bloqueado em Ajustes.';
- if(oth.length>=MAXDIA)return `Atenção: ${fd(d)} já tem ${oth.length} serviços.`;if(oth.some(x=>cityKey(x.city)!=cityKey(city)))return `Atenção: ${fd(d)} já tem serviço em ${oth.find(x=>cityKey(x.city)!=cityKey(city)).city||'outra cidade'}.`;
+ if(oth.length>=MD())return `Atenção: ${fd(d)} já tem ${oth.length} serviços.`;if(oth.some(x=>cityKey(x.city)!=cityKey(city)))return `Atenção: ${fd(d)} já tem serviço em ${oth.find(x=>cityKey(x.city)!=cityKey(city)).city||'outra cidade'}.`;
  return oth.length?`${fd(d)} já tem 1 serviço em ${oth[0].city}. Ainda cabe mais 1.`:`${fd(d)} está livre.`}
 function chkDate(){const e=$('#cdw');if(e)e.textContent=dateWarn(D.date,D.edit,D.cid)}
 function edit(id){
@@ -525,7 +522,7 @@ function edit(id){
 function cancelEdit(){D=fresh();window.D=D;go('hist')}
 const normCity=c=>{c=c.trim().replace(/\s+/g,' ');const k=allCities().find(x=>x.toLowerCase()==c.toLowerCase());return k||c};
 function allCities(){const s=new Set(C.cities||[]);B.forEach(b=>b.city&&s.add(b.city));return [...s].sort((a,b)=>a.localeCompare(b,'pt-BR'))}
-const mapUrl=b=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([b.end,b.city,'MA'].filter(Boolean).join(', '));
+const mapUrl=b=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([b.end,b.city,UF()].filter(Boolean).join(', '));
 function vSum(){
  const m=today().slice(0,7),inM=b=>(b.date||'').slice(0,7)==m||(b.doneAt||'').slice(0,7)==m;
  const pend=B.filter(b=>(b.status||'pendente')=='pendente'),ap=B.filter(b=>b.status=='aprovado'),re=B.filter(b=>b.status=='realizado'&&inM(b));
@@ -579,14 +576,14 @@ async function setSt(id,s){
  let warn='';
  if(s=='aprovado'){const d=$('#ad')&&$('#ad').value;if(!d)return toast('Escolha a data.');u.date=d;u.approvedAt=Date.now();
   const me=B.find(x=>x.id==id)||{},oth=B.filter(x=>x.id!=id&&x.status=='aprovado'&&x.date==d);
-  if(oth.length>=MAXDIA)warn=` Atenção: ${fd(d)} já tinha ${oth.length} serviços.`;else if(oth.some(x=>cityKey(x.city)!=cityKey(me.city)))warn=` Atenção: ${fd(d)} já tem serviço em ${oth.map(x=>x.city||'outra cidade')[0]}.`}
+  if(oth.length>=MD())warn=` Atenção: ${fd(d)} já tinha ${oth.length} serviços.`;else if(oth.some(x=>cityKey(x.city)!=cityKey(me.city)))warn=` Atenção: ${fd(d)} já tem serviço em ${oth.map(x=>x.city||'outra cidade')[0]}.`}
  if(s=='realizado'){const d=$('#ad')&&$('#ad').value;if(!d)return toast('Escolha a data.');u.doneAt=d;u.lembrado=false}
  act=null;
- try{await updateDoc(doc(db,'orcamentos',id),u);toast(s=='realizado'?'Pronto! O retorno de 6 meses entrou na aba Retornos.':'Status atualizado.'+warn)}catch(e){toast('Não consegui atualizar.')}
+ try{await updateDoc(oref(id),u);toast(s=='realizado'?'Pronto! O retorno de 6 meses entrou na aba Retornos.':'Status atualizado.'+warn)}catch(e){toast('Não consegui atualizar.')}
  render();
 }
 function resend(id){const b=B.find(x=>x.id==id);if(b)wa(b)}
-async function del(id){if(delId==id){try{await deleteDoc(doc(db,'orcamentos',id))}catch(e){toast('Não consegui excluir.')}delId=null}else{delId=id;render()}}
+async function del(id){if(delId==id){try{await deleteDoc(oref(id))}catch(e){toast('Não consegui excluir.')}delId=null}else{delId=id;render()}}
 function vRet(){
  const L=ret();
  const intro='<div class="c"><h2>Retornos de <i>6 meses</i></h2><p class="m">Clientes com serviço realizado aparecem aqui quando a próxima higienização se aproxima. Mande o lembrete e marque como lembrado.</p></div>';
@@ -596,18 +593,17 @@ function vRet(){
   return `<div class="c ${soon?'due':''}"><div class="ch"><b>${esc(b.name)}</b><span class="tag ${soon?'':'aprovado'}">${fd(due)}</span></div><p class="m">${when} · serviço em ${fd(doneDay(b))}</p><p class="m">${(b.items||[]).map(i=>`${i.qty}x ${esc(i.name)}`).join(', ')}</p><div class="acts"><button class="sm ${soon?'go':''}" onclick="remind('${id}')">Lembrar no WhatsApp</button><button class="sm" onclick="markRem('${id}')">Marcar como lembrado</button></div></div>`}).join('');
 }
 function remind(id){const b=B.find(x=>x.id==id);if(!b)return;const it=(b.items||[]).map(i=>i.name.toLowerCase()).join(', ');
- openWa(b.phone,`Olá, ${b.name.split(' ')[0]}! Aqui é da LG Premium Hygiene.\nJá faz 6 meses da higienização do seu ${it||'estofado'}. O recomendado é higienizar a cada 6 meses para manter ácaros, bactérias e odores longe.\n\nQuer agendar a próxima? É só responder esta mensagem.`)}
-async function markRem(id){try{await updateDoc(doc(db,'orcamentos',id),{lembrado:true,lembradoEm:Date.now()});toast('Marcado como lembrado.')}catch(e){toast('Não consegui salvar.')}}
+ openWa(b.phone,`Olá, ${b.name.split(' ')[0]}! Aqui é da ${NOME()}.\nJá faz 6 meses da higienização do seu ${it||'estofado'}. O recomendado é higienizar a cada 6 meses para manter ácaros, bactérias e odores longe.\n\nQuer agendar a próxima? É só responder esta mensagem.`)}
+async function markRem(id){try{await updateDoc(oref(id),{lembrado:true,lembradoEm:Date.now()});toast('Marcado como lembrado.')}catch(e){toast('Não consegui salvar.')}}
 function vAj(){
  const bl=(C.blocked||[]).filter(d=>d>=today()).sort();
  const up=[];for(let n=0;n<120;n++){const x=new Date(today()+'T12:00');x.setDate(x.getDate()+n);const k=iso(x),h=holName(k),w=x.getDay();if(h&&w>0&&w<6)up.push(`${fd(k).slice(0,5)} ${h}`)}
- return `<div class="c"><h2>Instalar como aplicativo</h2>${instCard()}</div><div class="c"><h2>Aparência</h2><p class="m" style="margin-bottom:10px">Vale para este celular. O cliente também pode trocar no orçamento dele.</p><div class="seg" data-th>${['auto','light','dark'].map(t=>`<button data-t="${t}" class="${getTheme()==t?'on':''}" onclick="setTheme('${t}')">${THI[t]}${THN[t]}</button>`).join('')}</div></div>
- <div class="c"><h2>Agenda do <i>cliente</i></h2><p class="m" style="margin-bottom:10px">O cliente escolhe qualquer dia de segunda a sexta no calendário. Sábados, domingos e feriados já ficam fechados. Bloqueie aqui folgas ou feriados da sua cidade.</p><div class="row2"><input type="date" id="nd" min="${today()}"><button class="sm" onclick="addDay()">Bloquear dia</button></div><div class="days">${bl.length?bl.map(d=>`<button class="dy" onclick="rmDay('${d}')" aria-label="Desbloquear ${fd(d)}">${fd(d)} ×</button>`).join(''):'<span class="m">Nenhum dia bloqueado.</span>'}</div>${up.length?`<p class="m" style="font-size:.8rem">Feriados já fechados nos próximos meses: ${up.join(' · ')}.</p>`:''}</div>
+ return `${vPerfil()}<div class="c"><h2>Instalar como aplicativo</h2>${instCard()}</div><div class="c"><h2>Aparência</h2><p class="m" style="margin-bottom:10px">Vale para este celular. O cliente também pode trocar no orçamento dele.</p><div class="seg" data-th>${['auto','light','dark'].map(t=>`<button data-t="${t}" class="${getTheme()==t?'on':''}" onclick="setTheme('${t}')">${THI[t]}${THN[t]}</button>`).join('')}</div></div>
+ <div class="c"><h2>Agenda do <i>cliente</i></h2><p class="m" style="margin-bottom:10px">O cliente escolhe o dia no calendário. Domingos e feriados já ficam fechados. Bloqueie aqui folgas ou feriados da sua cidade.</p><div class="row2" style="margin-bottom:10px"><label class="m" style="flex:1">Serviços por dia<input type="number" min="1" max="20" value="${esc(MD())}" onchange="C.maxdia=Math.max(1,Number(this.value)||2);saveC()" style="margin:4px 0 0"></label><label class="m" style="flex:1;display:flex;gap:8px;align-items:center"><input type="checkbox" ${C.sab?'checked':''} onchange="C.sab=this.checked;saveC();render()" style="width:auto;margin:0"> Atende sábado</label></div><div class="row2"><input type="date" id="nd" min="${today()}"><button class="sm" onclick="addDay()">Bloquear dia</button></div><div class="days">${bl.length?bl.map(d=>`<button class="dy" onclick="rmDay('${d}')" aria-label="Desbloquear ${fd(d)}">${fd(d)} ×</button>`).join(''):'<span class="m">Nenhum dia bloqueado.</span>'}</div>${up.length?`<p class="m" style="font-size:.8rem">Feriados já fechados nos próximos meses: ${up.join(' · ')}.</p>`:''}</div>
  <div class="c"><h2>Cidades atendidas</h2><p class="m" style="margin-bottom:10px">Aparecem como sugestão ao digitar a cidade do cliente.</p><div class="days" style="margin-top:0">${(C.cities||[]).map((c,i)=>`<button class="dy" onclick="rmCity(${i})" aria-label="Remover ${esc(c)}">${esc(c)} ×</button>`).join('')}</div><div class="row2"><input id="ncid" placeholder="Nova cidade"><button class="sm" onclick="addCity()">Adicionar</button></div></div>
- <div class="c"><h2>Tabela de preços</h2><p class="m" style="margin-bottom:10px">Só aparecem no orçamento os serviços com valor. Preencha "Promo" para mostrar o preço normal riscado; deixe vazio para tirar a promoção.</p><div class="ph2"><span>Serviço</span><span>Normal R$</span><span>Promo R$</span><span></span></div>${C.prices.map((p,i)=>`<div class="p"><input value="${esc(p.name)}" onchange="C.prices[${i}].name=this.value;saveC()" aria-label="Nome"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="R$" value="${esc(p.price)}" onchange="C.prices[${i}].price=this.value;saveC()" aria-label="Valor normal"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="—" value="${esc(p.promo||'')}" onchange="C.prices[${i}].promo=this.value;saveC()" aria-label="Valor promocional"><button onclick="rmP(${i})" aria-label="Remover">×</button></div>`).join('')}<button class="btn ghost" onclick="addP()">Adicionar serviço</button><button class="sm" style="margin-top:10px" onclick="clearPromo()">Encerrar todas as promoções</button></div>
- <div class="c"><h2>Acréscimo pela <i>sujeira</i></h2><p class="m" style="margin-bottom:10px">Quando a análise pela foto achar sujeira média ou pesada, soma este % ao valor dos itens. Deixe vazio para não cobrar a mais.</p><div class="row2"><input type="number" inputmode="decimal" min="0" max="100" placeholder="Média %" value="${esc((C.dirt||{}).media||'')}" onchange="C.dirt={...(C.dirt||{}),media:this.value};saveC()" aria-label="Acréscimo sujeira média %"><input type="number" inputmode="decimal" min="0" max="100" placeholder="Pesada %" value="${esc((C.dirt||{}).pesada||'')}" onchange="C.dirt={...(C.dirt||{}),pesada:this.value};saveC()" aria-label="Acréscimo sujeira pesada %"></div></div>
- <div class="c"><h2>Logo da empresa</h2><p class="m" style="margin-bottom:8px">Sem logo enviada, o app usa a logo prata da marca.</p><input type="file" accept="image/*" onchange="setLogo(this.files[0])" style="margin:0"></div>
- <div class="c"><h2>Trocar senha do painel</h2><input id="np" type="password" placeholder="Nova senha"><button class="btn ghost" onclick="setPass()">Salvar senha</button></div>`;
+ <div class="c"><h2>Tabela de preços</h2><p class="m" style="margin-bottom:10px">Só aparecem no orçamento os serviços com valor. Preencha "Promo" para mostrar o preço normal riscado; deixe vazio para tirar a promoção.</p><div class="ph2"><span>Serviço</span><span>Normal R$</span><span>Promo R$</span><span></span></div>${REG&&!Object.keys(REG).length?'<p class="m" style="font-size:.8rem">A média da região aparece aqui quando houver pelo menos 3 empresas da sua cidade ou estado usando o app.</p>':''}${C.prices.map((p,i)=>`<div class="p"><input value="${esc(p.name)}" onchange="C.prices[${i}].name=this.value;saveC()" aria-label="Nome"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="R$" value="${esc(p.price)}" onchange="C.prices[${i}].price=this.value;saveC()" aria-label="Valor normal"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="—" value="${esc(p.promo||'')}" onchange="C.prices[${i}].promo=this.value;saveC()" aria-label="Valor promocional"><button onclick="rmP(${i})" aria-label="Remover">×</button></div>${regTxt(p)}`).join('')}<button class="btn ghost" onclick="addP()">Adicionar serviço</button><button class="sm" style="margin-top:10px" onclick="clearPromo()">Encerrar todas as promoções</button></div>
+ <div class="c"><h2>Logo da empresa</h2><p class="m" style="margin-bottom:8px">Aparece no app, no link e no PDF do orçamento.</p><input type="file" accept="image/*" onchange="setLogo(this.files[0])" style="margin:0"></div>
+ ${vConta()}`;
 }
 function addDay(){const d=$('#nd').value;if(!d)return;if(!C.blocked.includes(d))C.blocked.push(d);saveC();render()}
 function rmDay(d){C.blocked=C.blocked.filter(x=>x!=d);saveC();render()}
@@ -617,10 +613,124 @@ function addP(){C.prices.push({id:Date.now(),name:'',price:'',promo:''});saveC()
 function rmP(i){C.prices.splice(i,1);saveC();render()}
 function clearPromo(){C.prices.forEach(p=>p.promo='');saveC();render();toast('Promoções encerradas.')}
 function setLogo(f){if(f)shrink(f,300,.85,u=>{C.logo=u;saveC();head();toast('Logo atualizada.')})}
-function setPass(){const v=$('#np').value.trim();if(v.length<4)return toast('Use pelo menos 4 caracteres.');C.pass=v;saveC();$('#np').value='';toast('Senha trocada.')}
-Object.assign(window,{analisar,iaUsar,iaLimpar,instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,login,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,setPass,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity});
+Object.assign(window,{instalar,pdfCli,pdfDono,cycleTheme,setTheme,hstats,goF,D,go,q,upd,addPh,drawPh,send,resend,del,pickDay,approve,addDay,rmDay,addP,rmP,clearPromo,setLogo,saveC,C,$,dBox,render,edit,cancelEdit,toggleRS,chkDate,setF,setC,ask,setSt,remind,markRem,calGo,addCity,rmCity,entrar,cadastrar,esqueci,sair,trocaSenha,setPerfil,usarLocal,copiarPix,admLiberar,admBloquear,admPlat,admVisto,admTab});
 Object.defineProperty(window,'act',{get:()=>act,set:v=>{act=v}});
-(async()=>{setTheme(getTheme());await loadC();head();if(Q)return client();let ok=false;try{ok=sessionStorage.getItem('lgok')=='1'}catch(e){}ok?start():gate()})();
+/* ================= plataforma: contas, assinatura e painel do dono ================= */
+const FN=window.FN_URL||'';            // endereço das funções (assinar e aviso de pagamento) depois de publicadas
+let ALN=0,ADMD=null,ADMT='emp';
+const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+const fdt=t=>t?new Date(ms(t)).toLocaleDateString('pt-BR'):'';
+const STP={aguardando:'Aguardando pagamento',teste:'Teste grátis',ativa:'Assinatura ativa',bloqueada:'Bloqueada'};
+/* ---------- entrar / criar conta ---------- */
+function vEntrar(m){$('#nav').style.display='none';C.nome='';head('LG Orçamento');
+ const uf=`<select id="suf" style="margin:0">${['<option value="">UF</option>',...UFS.map(u=>`<option>${u}</option>`)].join('')}</select>`;
+ $('#app').innerHTML=m=='novo'?`<div class="c"><h2>Criar conta da <i>empresa</i></h2>
+  <input id="snome" placeholder="Nome da empresa"><input id="swa" type="tel" inputmode="tel" placeholder="WhatsApp da empresa com DDD">
+  <div class="row2"><input id="scid" placeholder="Cidade" style="margin:0">${uf}</div><button class="sm" style="margin:8px 0 12px" onclick="usarLocal(1)">Usar minha localização</button>
+  <input id="sem" type="email" autocomplete="email" placeholder="E-mail"><input id="spw" type="password" autocomplete="new-password" placeholder="Senha (mínimo 6 letras ou números)">
+  <button class="btn" onclick="cadastrar()">Criar conta</button><p class="m" style="font-size:.82rem;margin-top:10px">Depois de criar a conta, você assina pelo link de pagamento e o app libera na hora.</p>
+  <button class="sm" onclick="vEntrar()">Já tenho conta</button></div>`
+ :m=='senha'?`<div class="c"><h2>Esqueci a <i>senha</i></h2><input id="lem" type="email" placeholder="E-mail"><button class="btn" onclick="esqueci()">Mandar link para trocar a senha</button><button class="sm" onclick="vEntrar()">Voltar</button></div>`
+ :`<div class="c"><h2>Entrar</h2><input id="lem" type="email" autocomplete="email" placeholder="E-mail"><input id="lpw" type="password" autocomplete="current-password" placeholder="Senha" onkeydown="if(event.key=='Enter')entrar()">
+  <button class="btn" onclick="entrar()">Entrar</button><div class="acts"><button class="sm" onclick="vEntrar('novo')">Criar conta da empresa</button><button class="sm" onclick="vEntrar('senha')">Esqueci a senha</button></div></div>`}
+const ERRA={'auth/invalid-credential':'E-mail ou senha errados.','auth/wrong-password':'E-mail ou senha errados.','auth/user-not-found':'E-mail ou senha errados.','auth/email-already-in-use':'Esse e-mail já tem conta. Toque em "Já tenho conta".','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.','auth/invalid-email':'Confira o e-mail.','auth/too-many-requests':'Muitas tentativas. Espere um pouco e tente de novo.'};
+const errA=e=>ERRA[e&&e.code]||'Não deu certo. Confira a internet e tente de novo.';
+async function entrar(){try{await signInWithEmailAndPassword(auth,$('#lem').value.trim(),$('#lpw').value)}catch(e){toast(errA(e))}}
+async function esqueci(){const em=$('#lem').value.trim();if(!em)return toast('Digite o e-mail.');try{await sendPasswordResetEmail(auth,em)}catch(e){}toast('Se esse e-mail tiver conta, chega um link para trocar a senha.')}
+async function cadastrar(){
+ const nome=$('#snome').value.trim(),wa=$('#swa').value.trim(),cid=$('#scid').value.trim(),uf=$('#suf').value,em=$('#sem').value.trim(),pw=$('#spw').value;
+ if(nome.length<2)return toast('Digite o nome da empresa.');if(wa.replace(/\D/g,'').length<10)return toast('Digite o WhatsApp com DDD.');if(!cid||!uf)return toast('Digite a cidade e escolha o estado.');
+ NOVA={nome,wa,cidade:cid,uf,lat:LOC.lat||null,lng:LOC.lng||null};
+ try{await createUserWithEmailAndPassword(auth,em,pw)}catch(e){NOVA=null;toast(errA(e))}}
+let NOVA=null,LOC={};
+async function criarEmpresa(u){const n=NOVA||{nome:'Minha empresa',wa:'',cidade:'',uf:''};NOVA=null;EID=u.uid;
+ await setDoc(doc(db,'empresas',u.uid),{dono:u.uid,membros:{[u.uid]:true},status:'aguardando',email:u.email||'',nome:n.nome,cidade:n.cidade,uf:n.uf,criado:Date.now()});
+ const w=writeBatch(db);
+ Object.assign(C,{nome:n.nome,wa:n.wa,cidade:n.cidade,uf:n.uf,lat:n.lat,lng:n.lng,cities:n.cidade?[n.cidade]:[],prices:DEF.map(p=>({...p}))});
+ const pub={},pri={};Object.keys(C).forEach(k=>(PUB.includes(k)?pub:pri)[k]=C[k]);
+ w.set(doc(db,'perfis',u.uid),pub);w.set(doc(db,'empresas',u.uid,'config','main'),pri);
+ await w.commit()}
+/* ---------- localização: cidade e estado pelo GPS ---------- */
+function usarLocal(cad){if(!navigator.geolocation)return toast('Este celular não deixou pegar a localização.');toast('Pegando a localização…');
+ navigator.geolocation.getCurrentPosition(async p=>{const lat=+p.coords.latitude.toFixed(3),lng=+p.coords.longitude.toFixed(3);LOC={lat,lng};
+  let cid='',uf='';try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=pt`);const j=await r.json();cid=j.city||j.locality||'';uf=String(j.principalSubdivisionCode||'').replace('BR-','')}catch(e){}
+  if(cad){if(cid)$('#scid').value=cid;if(UFS.includes(uf))$('#suf').value=uf}else{C.lat=lat;C.lng=lng;if(cid)C.cidade=cid;if(UFS.includes(uf))C.uf=uf;if(cid&&!C.cities.some(c=>cityKey(c)==cityKey(cid)))C.cities.push(cid);await saveC();await loadReg();render()}
+  toast(cid?`Localização: ${cid}${uf?' - '+uf:''}.`:'Peguei a localização, mas não achei o nome da cidade. Digite a cidade.')},
+  ()=>toast('Não consegui a localização. Confira se o GPS está ligado e permitido para este site.'),{timeout:15000,maximumAge:6e5})}
+/* ---------- assinatura ---------- */
+function planoAviso(){if(!E||tab=='adm')return '';const d=diasRest();
+ if(!liberada())return '';
+ if(E.status=='teste')return `<p class="aviso">Teste grátis: ${d<=1?'termina hoje':'faltam '+d+' dias'}.</p>`;
+ if(d<=3)return `<p class="aviso">Sua assinatura vence em ${fdt(E.ate)}. Se o pagamento for automático, não precisa fazer nada.</p>`;return ''}
+function vPagar(){const st=E&&E.status,venc=E&&ms(E.ate)&&ms(E.ate)<=Date.now();
+ const tit=st=='bloqueada'?'Acesso <i>bloqueado</i>':venc?'Assinatura <i>vencida</i>':'Falta só <i>assinar</i>';
+ const txt=st=='bloqueada'?'Fale com o suporte para voltar a usar.':venc?`Seu acesso venceu em ${fdt(E.ate)}. Seus orçamentos continuam salvos e voltam assim que o pagamento cair.`:'Para começar a fazer orçamentos, assine pelo link seguro de pagamento. O acesso libera sozinho quando o pagamento cair.';
+ return `<div class="c"><h2>${tit}</h2><p class="m" style="margin-bottom:12px">${txt}</p>${st!='bloqueada'?btnAssinar():''}${suporte()}<p class="m" style="font-size:.8rem;margin-top:10px">Enquanto isso, você já pode preencher a tabela de preços e os dados da empresa em Ajustes.</p></div>`}
+function btnAssinar(){const pr=PLAT.valor?` · ${R(PLAT.valor)} por mês`:'';
+ if(FN)return `<input id="doc" inputmode="numeric" placeholder="CPF ou CNPJ de quem paga" value=""><button class="btn" id="bas" onclick="assinar()">Assinar${pr}</button><p class="m" style="font-size:.78rem;margin:-4px 0 8px">Pagamento por Pix, cartão ou boleto, na página segura do Asaas.</p>`;
+ if(PLAT.pagarUrl&&/^https:\/\//.test(PLAT.pagarUrl))return `<a class="btn" style="text-decoration:none" href="${esc(PLAT.pagarUrl)}" target="_blank" rel="noopener">Assinar${pr}</a>`;return ''}
+function suporte(){const n=String(PLAT.wa||'').replace(/\D/g,'');if(!n)return '';const t=`Olá! Sou da empresa ${C.nome||''} (${U&&U.email||''}) e uso o app de orçamentos.`;
+ return `<a class="btn ghost" style="text-decoration:none" href="https://wa.me/${n.length<=11?'55'+n:n}?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">${ICO.wa} Falar com o suporte</a>`}
+async function assinar(){const d=($('#doc')&&$('#doc').value||'').replace(/\D/g,'');if(d.length!=11&&d.length!=14)return toast('Digite o CPF (11 números) ou CNPJ (14 números).');
+ const b=$('#bas');b.disabled=true;b.textContent='Abrindo o pagamento…';
+ try{const tk=await U.getIdToken(),r=await fetch(FN+'/assinar',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tk},body:JSON.stringify({cpfCnpj:d,volta:location.origin+location.pathname})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!/^https:\/\//.test(j.url||''))throw new Error(j.erro||'falhou');location.href=j.url}
+ catch(e){toast(e.message&&e.message!='falhou'?e.message:'Não consegui abrir o pagamento. Tente de novo.');b.disabled=false;b.textContent='Assinar'}}
+/* ---------- Ajustes: dados da empresa e conta ---------- */
+function vPerfil(){const f=(k,ph,t)=>`<input ${t||''} placeholder="${ph}" value="${esc(C[k]||'')}" onchange="setPerfil('${k}',this.value)">`;
+ return `<div class="c"><h2>Dados da <i>empresa</i></h2>${f('nome','Nome da empresa')}${f('wa','WhatsApp com DDD','type="tel" inputmode="tel"')}
+ <div class="row2">${f('cidade','Cidade','style="margin:0"')}<select onchange="setPerfil('uf',this.value)" style="margin:0">${['',...UFS].map(u=>`<option ${C.uf==u?'selected':''} value="${u}">${u||'UF'}</option>`).join('')}</select></div>
+ <button class="sm" style="margin:8px 0 12px" onclick="usarLocal()">Usar minha localização</button><span class="reg">A cidade e o estado servem para comparar seus preços com a média da região.</span>
+ ${f('pix','Chave Pix (aparece para o cliente depois que ele aprova)')}${f('aval','Link de avaliação no Google (opcional)','type="url"')}</div>`}
+async function setPerfil(k,v){v=String(v).trim();if(k=='aval'&&v&&!/^https:\/\//.test(v))return toast('O link precisa começar com https://');C[k]=v;
+ if(k=='cidade'&&v&&!C.cities.some(c=>cityKey(c)==cityKey(v)))C.cities.push(v);await saveC();
+ if(k=='nome'||k=='cidade'||k=='uf')updateDoc(doc(db,'empresas',EID),{[k]:v}).catch(()=>{});if(k=='cidade'||k=='uf'){await loadReg()}render();toast('Salvo.')}
+function vConta(){const st=E?STP[E.status]||E.status:'';const at=E&&ms(E.ate)?` até ${fdt(E.ate)}`:'';
+ return `<div class="c"><h2>Sua <i>conta</i></h2><p class="m">${esc(U&&U.email||'')}</p><p style="margin:6px 0 12px"><b>${esc(st)}</b>${liberada()?esc(at):''}</p>${!liberada()&&E&&E.status!='bloqueada'?btnAssinar():''}${suporte()}<div class="acts"><button class="sm" onclick="trocaSenha()">Trocar senha</button><button class="sm del" onclick="sair()">Sair</button></div></div>`}
+async function trocaSenha(){try{await sendPasswordResetEmail(auth,U.email);toast('Mandei um link para '+U.email+' para você trocar a senha.')}catch(e){toast('Não consegui mandar o link agora.')}}
+async function sair(){await signOut(auth);location.href=location.pathname}
+async function copiarPix(){try{await navigator.clipboard.writeText(C.pix);toast('Chave Pix copiada.')}catch(e){toast('Chave Pix: '+C.pix)}}
+/* ---------- painel do dono da plataforma ---------- */
+async function loadAdm(){try{const [e,p,a]=await Promise.all([getDocs(collection(db,'empresas')),getDocs(collection(db,'perfis')),getDocs(query(collection(db,'alertas'),orderBy('criado','desc'),limit(100)))]);
+ const P={};p.forEach(d=>P[d.id]=d.data());ADMD={emp:e.docs.map(d=>({id:d.id,...d.data(),perfil:P[d.id]||{}})).sort((x,y)=>(y.criado||0)-(x.criado||0)),al:a.docs.map(d=>({id:d.id,...d.data()}))};
+ ALN=ADMD.al.filter(x=>!x.visto).length}catch(e){ADMD={emp:[],al:[],erro:1}}}
+function admTab(t){ADMT=t;render()}
+function vAdm(){if(!ADMD){loadAdm().then(()=>{if(tab=='adm')render()});return '<div class="c"><p class="m">Carregando…</p></div>'}
+ const tabs=`<div class="flt">${[['emp','Empresas ('+ADMD.emp.length+')'],['al','Itens novos'+(ALN?' ('+ALN+')':'')],['cfg','Preço e pagamento']].map(t=>`<button class="${ADMT==t[0]?'on':''}" onclick="admTab('${t[0]}')">${t[1]}</button>`).join('')}</div>`;
+ if(ADMD.erro)return tabs+'<div class="c"><p class="m">Não consegui ler o painel.</p></div>';
+ if(ADMT=='al')return tabs+(ADMD.al.length?ADMD.al.map(a=>`<div class="c adm"><div class="ch"><b>${esc(a.item)}</b><span class="tag ${a.visto?'realizado':'pendente'}">${a.visto?'Visto':'Novo'}</span></div><p class="m">${esc(a.empresa)} · ${a.preco?R(a.preco)+' · ':''}${new Date(a.criado).toLocaleDateString('pt-BR')}</p>
+   <div class="r"><div class="mi" style="width:90px;height:54px">${a.temImagem?IMG(a.imagem):ART.outro}</div><div><b>${a.temImagem?'O app já tem desenho para esse item':'O app não tem desenho para esse item'}</b><small>${a.temImagem?'Aparece com o desenho de '+esc(a.imagem)+'.':'Aparece com a estrelinha genérica. Dá para criar um desenho e colocar no código.'}</small></div></div>
+   ${a.visto?'':`<div class="acts"><button class="sm" onclick="admVisto('${esc(a.id)}')">Marcar como visto</button></div>`}</div>`).join(''):'<div class="c"><p class="m">Nenhum item novo cadastrado pelas empresas.</p></div>');
+ if(ADMT=='cfg')return tabs+`<div class="c"><h2>Preço e <i>pagamento</i></h2><label class="m">Mensalidade (R$)<input id="pv" type="number" inputmode="decimal" min="1" step="0.01" value="${esc(PLAT.valor||'')}"></label>
+   <label class="m">Link de pagamento (só se as funções automáticas não estiverem ligadas)<input id="pu" type="url" placeholder="https://" value="${esc(PLAT.pagarUrl||'')}"></label>
+   <label class="m">WhatsApp do suporte<input id="pw2" type="tel" value="${esc(PLAT.wa||'')}"></label><button class="btn" onclick="admPlat()">Salvar</button></div>`;
+ const now=Date.now();
+ return tabs+(ADMD.emp.length?ADMD.emp.map(e=>{const p=e.perfil,lib=(e.status=='teste'||e.status=='ativa')&&ms(e.ate)>now,id=esc(e.id);
+  return `<div class="c adm"><div class="ch"><b>${esc(p.nome||e.nome||'Sem nome')}</b><span class="tag ${lib?'aprovado':e.status=='bloqueada'?'perdido':'pendente'}">${esc(STP[e.status]||e.status)}${lib?' até '+fdt(e.ate):ms(e.ate)?' · venceu '+fdt(e.ate):''}</span></div>
+  <p class="m">${esc([p.cidade||e.cidade,p.uf||e.uf].filter(Boolean).join(' - '))} · ${esc(e.email||'')}${p.wa?' · '+esc(p.wa):''}</p><p class="m" style="font-size:.8rem">Cadastro em ${new Date(e.criado||0).toLocaleDateString('pt-BR')}${e.asaas&&e.asaas.sub?' · assinatura no Asaas':''}</p>
+  <div class="acts"><input class="sm2" id="td${id}" type="number" min="1" max="90" value="7" aria-label="Dias de teste"><button class="sm" onclick="admLiberar('${id}','teste')">Dar teste (dias)</button><button class="sm" onclick="admLiberar('${id}','mes')">+30 dias pagos</button>${e.status!='bloqueada'?`<button class="sm del" onclick="admBloquear('${id}')">Bloquear</button>`:''}</div></div>`}).join(''):'<div class="c"><p class="m">Nenhuma empresa cadastrada ainda.</p></div>')}
+async function admLiberar(id,t){const e=ADMD.emp.find(x=>x.id==id);if(!e)return;const now=Date.now();let u;
+ if(t=='teste'){const n=Math.min(90,Math.max(1,Number($('#td'+id).value)||7));u={status:'teste',ate:Timestamp.fromMillis(now+n*864e5)}}
+ else u={status:'ativa',ate:Timestamp.fromMillis(Math.max(now,e.status=='ativa'?ms(e.ate):0)+30*864e5)};
+ try{await updateDoc(doc(db,'empresas',id),u);Object.assign(e,u);render();toast(t=='teste'?'Teste liberado até '+fdt(u.ate)+'.':'Liberado até '+fdt(u.ate)+'.')}catch(x){toast('Não consegui salvar.')}}
+async function admBloquear(id){const e=ADMD.emp.find(x=>x.id==id);try{await updateDoc(doc(db,'empresas',id),{status:'bloqueada'});e.status='bloqueada';render();toast('Empresa bloqueada.')}catch(x){toast('Não consegui salvar.')}}
+async function admVisto(id){try{await updateDoc(doc(db,'alertas',id),{visto:true});const a=ADMD.al.find(x=>x.id==id);if(a)a.visto=true;ALN=ADMD.al.filter(x=>!x.visto).length;render()}catch(x){toast('Não consegui salvar.')}}
+async function admPlat(){const v=Number($('#pv').value),u=$('#pu').value.trim();if(u&&!/^https:\/\//.test(u))return toast('O link precisa começar com https://');
+ PLAT={...PLAT,valor:v>0?Math.round(v*100)/100:0,pagarUrl:u,wa:$('#pw2').value.trim()};try{await setDoc(doc(db,'plataforma','config'),PLAT);toast('Salvo.')}catch(x){toast('Não consegui salvar.')}}
+Object.assign(window,{assinar,vEntrar});
+/* ---------- início ---------- */
+let BOOT=false;
+onAuthStateChanged(auth,async u=>{U=u;
+ if(Q&&QE){if(BOOT)return;BOOT=true;EID=QE;setTheme(getTheme());await loadC(QE);head();return client()}
+ if(!u){BOOT=false;EID='';setTheme(getTheme());return vEntrar()}
+ if(BOOT)return;BOOT=true;setTheme(getTheme());EID=u.uid;
+ try{let s=await getDoc(doc(db,'empresas',EID));if(!s.exists()){await criarEmpresa(u);s=await getDoc(doc(db,'empresas',EID))}E=s.data()}catch(e){toast('Sem conexão com o banco de dados.')}
+ try{ADM=(await getDoc(doc(db,'admins',u.uid))).exists()}catch(e){ADM=false}
+ try{const p=await getDoc(doc(db,'plataforma','config'));if(p.exists())PLAT=p.data()}catch(e){}
+ await loadC(EID);head();if(!liberada())tab='novo';start();
+ if(ADM)loadAdm().then(()=>navBar());
+ onSnapshot(doc(db,'empresas',EID),s=>{if(!s.exists())return;const was=liberada();E=s.data();if(!was&&liberada()){toast('Acesso liberado! Já pode fazer orçamentos.');render()}else if(was&&!liberada())render()},()=>{})});
+
 </script>
 </body>
 </html>
