@@ -251,7 +251,8 @@ async function loadReg(){REG={};if(!UF())return;try{const s=await getDocs(query(
 function regTxt(p){if(!REG)return '';const r=REG[pkey(p.name)];if(!r)return '';const v=Number(p.price),d=v>0?Math.round((v-r.v)/r.v*100):0;
  return `<span class="reg">Média em ${esc(r.onde)}: <b>${R(r.v)}</b> (${r.n} empresas)${v>0?` · você está ${d==0?'na média':Math.abs(d)+'% '+(d>0?'acima':'abaixo')}`:''}</span>`}
 const LOGO=()=>C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-padrao.svg';
-function head(sub){const l=LOGO();
+/* no painel de quem assina: logo da empresa ou, sem ela, a da LG (plataforma). Para o cliente final (link e PDF) nunca a da LG. */
+function head(sub){const l=Q?LOGO():C.logo&&C.logo.startsWith('data:image/')?C.logo:'logo-lg.png';
  if(sub)return $('#hd').innerHTML=`<div class="hd"><img src="${l}" alt="${esc(NOME())}"><div><h1>${sub}</h1><p>${esc(C.nome||'Higienização especializada')}</p></div>${thBtn()}</div>`;
  const h=new Date().getHours(),g=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite',dt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
  $('#hd').innerHTML=`<div class="hd ph0"><img src="${l}" alt="${esc(NOME())}"><div style="min-width:0"><p>${C.nome?esc(C.nome)+' · ':''}${esc(dt)}</p><h1>${g}! <i>Bora</i> higienizar</h1></div>${thBtn()}</div><div class="hs" id="hs"></div>`;hstats();foot()}
@@ -609,7 +610,7 @@ const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR 
 const fdt=t=>t?new Date(ms(t)).toLocaleDateString('pt-BR'):'';
 const STP={aguardando:'Aguardando pagamento',teste:'Teste grátis',ativa:'Assinatura ativa',bloqueada:'Bloqueada'};
 /* ---------- entrar / criar conta ---------- */
-function vEntrar(m){$('#nav').style.display='none';C.nome='';head('LG Orçamento Higienização');{const i=$('#hd img');if(i)i.src='logo-lg.png'}
+function vEntrar(m){$('#nav').style.display='none';C.nome='';head('LG Orçamento Higienização');
  const uf=`<select id="suf" style="margin:0">${['<option value="">UF</option>',...UFS.map(u=>`<option>${u}</option>`)].join('')}</select>`;
  $('#app').innerHTML=m=='novo'?`<div class="c"><h2>Criar conta da <i>empresa</i></h2>
   <input id="snome" placeholder="Nome da empresa"><input id="swa" type="tel" inputmode="tel" placeholder="WhatsApp da empresa com DDD">
