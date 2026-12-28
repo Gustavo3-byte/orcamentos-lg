@@ -614,7 +614,7 @@ const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR 
 const fdt=t=>t?new Date(ms(t)).toLocaleDateString('pt-BR'):'';
 const STP={aguardando:'Aguardando pagamento',teste:'Teste grátis',ativa:'Assinatura ativa',bloqueada:'Bloqueada'};
 /* ---------- entrar / criar conta ---------- */
-function vEntrar(m){$('#nav').style.display='none';C.nome='';head('LG Orçamento Higienização');
+function vEntrar(m){$('#nav').style.display='none';C.nome='';head('LG Orçamento');
  const uf=`<select id="suf" style="margin:0">${['<option value="">UF</option>',...UFS.map(u=>`<option>${u}</option>`)].join('')}</select>`;
  $('#app').innerHTML=m=='novo'?`<div class="c"><h2>Criar conta da <i>empresa</i></h2>
   <input id="snome" placeholder="Nome da empresa"><input id="swa" type="tel" inputmode="tel" placeholder="WhatsApp da empresa com DDD">
